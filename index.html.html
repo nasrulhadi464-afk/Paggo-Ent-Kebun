@@ -1,0 +1,1994 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kebun Paggo Ent — Pengurusan Kebun Interaktif</title>
+  <meta name="description" content="Papan pemuka pengurusan Kebun Paggo Ent: kiraan kutipan hasil, jadual racun & PHI, jadual baja, kalkulator EC/PPM, pengesan tahap kesihatan pokok dan kos sampingan." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f6f8f5; --foreground: #17231a; --card: #ffffff; --border: #dde5da;
+      --muted-foreground: #5d6b60; --primary: #166534; --primary-foreground: #ffffff;
+      --success: #15803d; --warning: #b45309; --error: #b91c1c; --link: #1d4ed8;
+      --chart-1: #2563eb; --chart-2: #9333ea; --chart-3: #0d9488; --chart-4: #db2777; --chart-5: #ca8a04; --chart-6: #dc2626;
+    }
+    #formula-ab-section, #health-section { scroll-margin-top: 130px; }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      scroll-behavior: smooth;
+    }
+    .tab-pane { display: none; animation: fadeUp 0.22s ease-out; }
+    .tab-pane.active { display: block; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .num { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .gauge-needle {
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: 120px 120px;
+    }
+    .ring-progress {
+      transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
+    }
+    .chip-active {
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .soft-shadow {
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    }
+    @media print {
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen pb-24 sm:pb-10">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 right-4 z-50 hidden max-w-xs rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-xs font-medium text-[var(--foreground)] soft-shadow flex items-center gap-2">
+    <span id="toast-dot" class="inline-block h-2.5 w-2.5 rounded-full shrink-0" style="background: var(--success);"></span>
+    <span id="toast-text">Tersimpan!</span>
+  </div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--card)]/95 backdrop-blur-md">
+    <div class="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="h-10 w-10 rounded-xl flex items-center justify-center shrink-0" style="background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success);">
+          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 20h10" />
+            <path d="M10 20c5.5-2.5.8-6.4 3-10" />
+            <path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z" />
+            <path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Kebun Paggo Ent</h1>
+          <p id="header-subtitle" class="text-xs text-[var(--muted-foreground)] truncate">Papan pemuka kebun, EC, kesihatan &amp; untung rugi</p>
+        </div>
+      </div>
+
+      <!-- Desktop Tabs -->
+      <nav aria-label="Navigasi utama" class="hidden md:flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--background)] p-1">
+        <button data-tab="dashboard" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap">Ringkasan</button>
+        <button data-tab="kutipan" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap">Kutipan</button>
+        <button data-tab="jadual" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap">Racun &amp; Baja</button>
+        <button data-tab="ec" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap">EC &amp; Kesihatan</button>
+        <button data-tab="kos" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap">Kos &amp; Untung</button>
+      </nav>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-open-settings" title="Backup & Tetapan" class="h-9 px-3 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium text-[var(--foreground)] hover:opacity-80 transition flex items-center gap-1.5">
+          <svg class="h-4 w-4 text-[var(--muted-foreground)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51.99H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span class="hidden sm:inline">Backup</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Tablet horizontal sub-nav (sm to md) -->
+    <div class="hidden sm:flex md:hidden overflow-x-auto no-scrollbar border-t border-[var(--border)] px-4 py-2 gap-2">
+      <button data-tab="dashboard" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap">Ringkasan</button>
+      <button data-tab="kutipan" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap">Kutipan</button>
+      <button data-tab="jadual" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap">Racun &amp; Baja</button>
+      <button data-tab="ec" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap">EC &amp; Kesihatan</button>
+      <button data-tab="kos" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap">Kos &amp; Untung</button>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl px-4 py-5 space-y-5">
+
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="tab-pane active space-y-5">
+      <!-- Welcome Hero Strip -->
+      <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1 min-w-0">
+          <div class="flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
+            <span id="today-label" class="font-medium"></span>
+            <span>&bull;</span>
+            <span id="hero-block-count">3 blok aktif</span>
+          </div>
+          <h2 class="text-lg sm:text-xl font-bold tracking-tight">Ringkasan Prestasi Kebun</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Pantau hasil tuaian, untung bersih, peringatan racun/baja, EC &amp; tahap kesihatan pokok dari satu tempat.</p>
+        </div>
+        <div class="flex flex-wrap gap-2 shrink-0">
+          <button onclick="switchTab('kutipan'); document.getElementById('h-weight').focus();" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition">+ Kutipan</button>
+          <button onclick="switchTab('ec');" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--background)] hover:opacity-80 transition">Semak EC</button>
+          <button onclick="switchTab('ec'); document.getElementById('formula-ab-section').scrollIntoView({behavior:'smooth'});" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--background)] hover:opacity-80 transition">Formula AB</button>
+          <button onclick="switchTab('kos'); document.getElementById('c-desc').focus();" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--background)] hover:opacity-80 transition">+ Kos</button>
+        </div>
+      </div>
+
+      <!-- Month Filter -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wide">Statistik Utama</span>
+        <div class="flex items-center gap-2">
+          <label for="dash-period" class="text-xs text-[var(--muted-foreground)]">Tempoh:</label>
+          <select id="dash-period" class="rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs font-medium text-[var(--foreground)]">
+            <option value="all">Semua Rekod</option>
+            <option value="month">Bulan Semasa</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 4 KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Jumlah Kutipan</span>
+            <span class="h-7 w-7 rounded-lg flex items-center justify-center text-xs" style="background: color-mix(in srgb, var(--chart-1) 16%, transparent); color: var(--chart-1);">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 11h14l-1.5 9h-11L5 11Z"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            </span>
+          </div>
+          <p id="kpi-kg" class="text-xl sm:text-2xl font-bold num">0 kg</p>
+          <p id="kpi-kg-sub" class="text-xs text-[var(--muted-foreground)] num">0 kali tuaian</p>
+        </div>
+
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Jumlah Jualan</span>
+            <span class="h-7 w-7 rounded-lg flex items-center justify-center text-xs" style="background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success);">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </span>
+          </div>
+          <p id="kpi-rev" class="text-xl sm:text-2xl font-bold num">RM 0.00</p>
+          <p id="kpi-avg-price" class="text-xs text-[var(--muted-foreground)] num">Purata RM 0.00/kg</p>
+        </div>
+
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Kos Sampingan</span>
+            <span class="h-7 w-7 rounded-lg flex items-center justify-center text-xs" style="background: color-mix(in srgb, var(--warning) 16%, transparent); color: var(--warning);">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+            </span>
+          </div>
+          <p id="kpi-cost" class="text-xl sm:text-2xl font-bold num">RM 0.00</p>
+          <p id="kpi-cost-kg" class="text-xs text-[var(--muted-foreground)] num">Kos RM 0.00/kg</p>
+        </div>
+
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Untung Bersih</span>
+            <span id="kpi-profit-icon" class="h-7 w-7 rounded-lg flex items-center justify-center text-xs" style="background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success);">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+            </span>
+          </div>
+          <p id="kpi-profit" class="text-xl sm:text-2xl font-bold num">RM 0.00</p>
+          <p id="kpi-margin" class="text-xs font-medium num">Margin 0%</p>
+        </div>
+      </div>
+
+      <!-- Alerts + Chart Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Chart: Jualan vs Kos -->
+        <div class="lg:col-span-2 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-3 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold">Carta Jualan vs Kos (RM)</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Perbandingan hasil kutipan dan kos mengikut bulan</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs">
+              <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm" style="background: var(--success);"></span>Jualan</span>
+              <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm" style="background: var(--warning);"></span>Kos</span>
+            </div>
+          </div>
+          <div id="dash-chart" class="w-full overflow-x-auto"></div>
+        </div>
+
+        <!-- Alerts: Jadual Racun/Baja & PHI -->
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold">Peringatan Segera</h3>
+            <button onclick="switchTab('jadual')" class="text-xs font-semibold text-[var(--link)] hover:underline">Lihat semua</button>
+          </div>
+          <div id="dash-alerts" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- Plant Health Overview + Harvest by Block -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold">Tahap Kesihatan Blok Terkini</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Berdasarkan pemeriksaan terakhir di setiap blok</p>
+            </div>
+            <button onclick="switchTab('ec'); document.getElementById('health-section').scrollIntoView({behavior:'smooth'});" class="text-xs font-semibold text-[var(--link)] hover:underline">Periksa</button>
+          </div>
+          <div id="dash-health" class="space-y-2.5"></div>
+        </div>
+
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold">Sumbangan Kutipan Mengikut Blok</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Jumlah berat (kg) &amp; jualan (RM)</p>
+            </div>
+            <button onclick="switchTab('kutipan')" class="text-xs font-semibold text-[var(--link)] hover:underline">Tambah</button>
+          </div>
+          <div id="dash-blocks" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: KUTIPAN ==================== -->
+    <section id="tab-kutipan" class="tab-pane space-y-5">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold tracking-tight">Kiraan &amp; Rekod Kutipan</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Catat berat hasil, gred &amp; harga sekilogram — jumlah jualan dikira secara langsung.</p>
+        </div>
+        <button id="btn-export-harvest" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-semibold hover:opacity-80 transition">Export CSV</button>
+      </div>
+
+      <!-- Add Harvest Form -->
+      <form id="form-harvest" class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-bold">+ Tambah Rekod Kutipan Baru</h3>
+          <div class="rounded-lg px-3 py-1 text-xs font-bold num" style="background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success);">
+            Anggaran: <span id="h-live-total">RM 0.00</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <label class="space-y-1 text-xs">
+            <span class="text-[var(--muted-foreground)] font-medium">Tarikh</span>
+            <input id="h-date" type="date" required class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs" />
+          </label>
+          <label class="space-y-1 text-xs">
+            <span class="text-[var(--muted-foreground)] font-medium">Blok / Tanaman</span>
+            <select id="h-block" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs"></select>
+          </label>
+          <label class="space-y-1 text-xs">
+            <span class="text-[var(--muted-foreground)] font-medium">Gred</span>
+            <select id="h-grade" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs">
+              <option value="A">Gred A (Premium)</option>
+              <option value="B">Gred B (Standard)</option>
+              <option value="C">Gred C (Pasar/Kilang)</option>
+              <option value="Campur">Campur</option>
+            </select>
+          </label>
+          <label class="space-y-1 text-xs">
+            <span class="text-[var(--muted-foreground)] font-medium">Berat (kg)</span>
+            <input id="h-weight" type="number" step="0.01" min="0.01" placeholder="cth: 25.5" required class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs num" />
+          </label>
+          <label class="space-y-1 text-xs">
+            <span class="text-[var(--muted-foreground)] font-medium">Harga (RM/kg)</span>
+            <input id="h-price" type="number" step="0.01" min="0.01" placeholder="cth: 12.00" required class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs num" />
+          </label>
+          <label class="space-y-1 text-xs col-span-2 sm:col-span-1">
+            <span class="text-[var(--muted-foreground)] font-medium">Pembeli / Nota</span>
+            <input id="h-note" type="text" placeholder="cth: Pasar Borong" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs" />
+          </label>
+        </div>
+
+        <div class="flex justify-end">
+          <button type="submit" class="w-full sm:w-auto px-5 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition">Simpan Kutipan</button>
+        </div>
+      </form>
+
+      <!-- Grade Summary Strip -->
+      <div id="harvest-grade-strip" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+      <!-- Filter + List -->
+      <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold">Sejarah Kutipan</h3>
+          <div class="flex items-center gap-2">
+            <select id="h-filter-block" class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs">
+              <option value="all">Semua Blok</option>
+            </select>
+            <select id="h-filter-grade" class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs">
+              <option value="all">Semua Gred</option>
+              <option value="A">Gred A</option>
+              <option value="B">Gred B</option>
+              <option value="C">Gred C</option>
+              <option value="Campur">Campur</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="harvest-list" class="overflow-x-auto"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: JADUAL RACUN & BAJA ==================== -->
+    <section id="tab-jadual" class="tab-pane space-y-5">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold tracking-tight">Jadual Racun &amp; Baja</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Urus semburan racun (dengan kiraan hari selamat tuai / PHI) dan rutin pembajaan fertigasi atau foliar.</p>
+        </div>
+      </div>
+
+      <!-- Add Task Form -->
+      <form id="form-schedule" class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold">+ Tambah Jadual Baharu</h3>
+          <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5 text-xs">
+            <button type="button" data-stype="racun" class="stype-btn px-3 py-1 rounded-md font-semibold chip-active">Racun</button>
+            <button type="button" data-stype="baja" class="stype-btn px-3 py-1 rounded-md font-semibold">Baja</button>
+          </div>
+        </div>
+
+        <input type="hidden" id="s-type" value="racun" />
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <label class="space-y-1 text-xs">
+            <span class="text-[var(--muted-foreground)] font-medium">Tarikh</span>
+            <input id="s-date" type="date" required class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs" />
+          </label>
+          <label class="space-y-1 text-xs">
+            <span class="text-[var(--muted-foreground)] font-medium">Blok</span>
+            <select id="s-block" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs"></select>
+          </label>
+          <label class="space-y-1 text-xs">
+            <span class="text-[var(--muted-foreground)] font-medium">Nama Produk</span>
+            <input id="s-product" type="text" required placeholder="cth: Abamectin 1.8EC" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs" />
+          </label>
+          <label class="space-y-1 text-xs">
+            <span class="text-[var(--muted-foreground)] font-medium">Kategori</span>
+            <select id="s-cat" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs"></select>
+          </label>
+          <label class="space-y-1 text-xs">
+            <span class="text-[var(--muted-foreground)] font-medium">Dos / Bancuhan</span>
+            <input id="s-dose" type="text" required placeholder="cth: 1 ml / 1 L air" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs" />
+          </label>
+          <label id="s-phi-wrap" class="space-y-1 text-xs">
+            <span class="text-[var(--muted-foreground)] font-medium">PHI (Hari Selamat Tuai)</span>
+            <input id="s-phi" type="number" min="0" max="60" value="7" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs num" />
+          </label>
+          <label class="space-y-1 text-xs col-span-2 sm:col-span-1">
+            <span class="text-[var(--muted-foreground)] font-medium">Ulangan</span>
+            <select id="s-repeat" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs">
+              <option value="0">Sekali sahaja</option>
+              <option value="1">Setiap hari</option>
+              <option value="3">Setiap 3 hari</option>
+              <option value="5">Setiap 5 hari</option>
+              <option value="7" selected>Setiap 7 hari</option>
+              <option value="14">Setiap 14 hari</option>
+            </select>
+          </label>
+          <label class="space-y-1 text-xs col-span-2 sm:col-span-2 lg:col-span-3">
+            <span class="text-[var(--muted-foreground)] font-medium">Catatan / Sasaran Perosak</span>
+            <input id="s-note" type="text" placeholder="cth: Sembur petang bawah daun untuk kawal thrips &amp; hama" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs" />
+          </label>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p id="s-phi-hint" class="text-xs text-[var(--muted-foreground)]">Tip: Elak sembur racun waktu tengah hari panas terik; pilih awal pagi atau lewat petang.</p>
+          <button type="submit" class="w-full sm:w-auto px-5 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition">Simpan Jadual</button>
+        </div>
+      </form>
+
+      <!-- Filters & List -->
+      <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button data-sfilter="all" class="sfilter-btn px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-semibold chip-active whitespace-nowrap">Semua</button>
+            <button data-sfilter="racun" class="sfilter-btn px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-semibold whitespace-nowrap">Jadual Racun</button>
+            <button data-sfilter="baja" class="sfilter-btn px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-semibold whitespace-nowrap">Jadual Baja</button>
+          </div>
+          <select id="s-status-filter" class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs">
+            <option value="all">Semua Status</option>
+            <option value="pending">Belum Selesai</option>
+            <option value="done">Selesai</option>
+          </select>
+        </div>
+
+        <div id="schedule-list" class="space-y-3"></div>
+      </div>
+
+      <!-- Quick Reference Table -->
+      <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-3">
+        <h3 class="text-sm font-bold">Panduan Putaran Racun &amp; Baja Mingguan (Elak Rintangan)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-1">
+            <p class="font-bold" style="color: var(--error);">Giliran Racun (Kawal Rintangan)</p>
+            <p class="text-[var(--muted-foreground)]">Jangan guna bahan aktif yang sama 3 kali berturut-turut. Gilirkan contohnya <em>Abamectin</em> &rarr; <em>Imidacloprid</em> &rarr; <em>Minyak Neem / Organik</em>.</p>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-1">
+            <p class="font-bold" style="color: var(--warning);">Waktu Sembur Terbaik</p>
+            <p class="text-[var(--muted-foreground)]">6:30&ndash;9:00 pagi atau 5:00&ndash;6:45 petang. Pastikan sembur bahagian bawah daun tempat thrips &amp; whitefly berselindung.</p>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-1">
+            <p class="font-bold" style="color: var(--success);">Rutin Baja Lebat Buah</p>
+            <p class="text-[var(--muted-foreground)]">Baja AB setiap hari ikut bacaan EC fasa buah, disokong foliar <em>Kalsium-Boron</em> 1x seminggu untuk elak bunga gugur.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: EC CALCULATOR & PLANT HEALTH ==================== -->
+    <section id="tab-ec" class="tab-pane space-y-6">
+      <!-- Part A: EC Calculator -->
+      <div class="space-y-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold tracking-tight">Kalkulator EC &amp; Baja AB</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Pilih tanaman &amp; fasa pertumbuhan untuk tahu berapa EC diperlukan serta sukatan tepat Baja A dan B.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- Controls -->
+          <div class="lg:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="space-y-1 text-xs">
+                <span class="text-[var(--muted-foreground)] font-medium">Jenis Tanaman</span>
+                <select id="ec-crop" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs font-medium"></select>
+              </label>
+              <label class="space-y-1 text-xs">
+                <span class="text-[var(--muted-foreground)] font-medium">Kapasiti Tangki (Liter)</span>
+                <input id="ec-tank" type="number" min="10" max="50000" step="10" value="600" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs font-semibold num" />
+              </label>
+            </div>
+
+            <div class="space-y-1.5">
+              <span class="text-xs text-[var(--muted-foreground)] font-medium">Fasa Pertumbuhan Pokok</span>
+              <div id="ec-stages" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+              <label class="space-y-1.5 text-xs">
+                <div class="flex justify-between">
+                  <span class="text-[var(--muted-foreground)] font-medium">EC Sasaran (mS/cm)</span>
+                  <span id="ec-target-label" class="font-bold num">2.2 mS/cm</span>
+                </div>
+                <input id="ec-target" type="range" min="0.4" max="4.0" step="0.1" value="2.2" class="w-full accent-[var(--primary)]" />
+                <div class="flex justify-between text-xs text-[var(--muted-foreground)] num"><span>0.4</span><span>2.2</span><span>4.0</span></div>
+              </label>
+
+              <label class="space-y-1.5 text-xs">
+                <div class="flex justify-between">
+                  <span class="text-[var(--muted-foreground)] font-medium">EC Air Kosong / Sumber</span>
+                  <span id="ec-base-label" class="font-bold num">0.15 mS/cm</span>
+                </div>
+                <input id="ec-base" type="range" min="0" max="1.0" step="0.05" value="0.15" class="w-full accent-[var(--primary)]" />
+                <div class="flex justify-between text-xs text-[var(--muted-foreground)] num"><span>0.0</span><span>0.5</span><span>1.0</span></div>
+              </label>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <label class="space-y-1 text-xs">
+                <span class="text-[var(--muted-foreground)] font-medium">Kadar Pati Baja (ml setiap A dan B utk +1.0 EC / 1L air)</span>
+                <input id="ec-ratio" type="number" min="1" max="20" step="0.5" value="5" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs num" />
+              </label>
+              <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 flex flex-col justify-center">
+                <span class="text-xs text-[var(--muted-foreground)]">Julat EC Optimum Fasa Ini</span>
+                <span id="ec-rec-range" class="text-sm font-bold num" style="color: var(--success);">2.0 &ndash; 2.6 mS/cm</span>
+              </div>
+            </div>
+
+            <div id="ec-advice-box" class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 text-xs space-y-1"></div>
+          </div>
+
+          <!-- Visual Gauge + Results -->
+          <div class="lg:col-span-5 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 flex flex-col justify-between gap-4">
+            <div class="flex flex-col items-center">
+              <svg viewBox="0 0 240 142" class="w-full max-w-[260px]">
+                <!-- Background arc -->
+                <path d="M 30 120 A 90 90 0 0 1 210 120" fill="none" stroke="var(--border)" stroke-width="18" stroke-linecap="round" />
+                <!-- Low zone (left) -->
+                <path id="gauge-low" d="M 30 120 A 90 90 0 0 1 210 120" fill="none" stroke="var(--warning)" stroke-width="18" stroke-linecap="butt" opacity="0.35" />
+                <!-- Optimal zone -->
+                <path id="gauge-opt" d="M 30 120 A 90 90 0 0 1 210 120" fill="none" stroke="var(--success)" stroke-width="18" stroke-linecap="butt" />
+                <!-- High zone -->
+                <path id="gauge-high" d="M 30 120 A 90 90 0 0 1 210 120" fill="none" stroke="var(--error)" stroke-width="18" stroke-linecap="butt" opacity="0.7" />
+                <!-- Needle -->
+                <g id="gauge-needle" class="gauge-needle">
+                  <line x1="120" y1="120" x2="120" y2="42" stroke="var(--foreground)" stroke-width="4" stroke-linecap="round" />
+                  <circle cx="120" cy="120" r="8" fill="var(--foreground)" />
+                  <circle cx="120" cy="120" r="3" fill="var(--card)" />
+                </g>
+                <text x="26" y="138" font-size="12" fill="var(--muted-foreground)" text-anchor="middle">0</text>
+                <text x="120" y="18" font-size="12" fill="var(--muted-foreground)" text-anchor="middle">2.0</text>
+                <text x="214" y="138" font-size="12" fill="var(--muted-foreground)" text-anchor="middle">4.0</text>
+              </svg>
+              <div class="text-center -mt-1">
+                <p id="ec-gauge-value" class="text-2xl font-bold num">2.2 mS/cm</p>
+                <span id="ec-status-badge" class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-xs font-semibold">Optimum</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+              <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3">
+                <span class="text-[var(--muted-foreground)]">Pati Baja A</span>
+                <p id="out-ml-a" class="text-base font-bold num mt-0.5" style="color: var(--chart-1);">0 ml</p>
+                <span id="out-l-a" class="text-xs text-[var(--muted-foreground)] num">(0.00 L)</span>
+              </div>
+              <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3">
+                <span class="text-[var(--muted-foreground)]">Pati Baja B</span>
+                <p id="out-ml-b" class="text-base font-bold num mt-0.5" style="color: var(--chart-2);">0 ml</p>
+                <span id="out-l-b" class="text-xs text-[var(--muted-foreground)] num">(0.00 L)</span>
+              </div>
+              <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3">
+                <span class="text-[var(--muted-foreground)]">Anggaran PPM</span>
+                <p id="out-ppm" class="text-sm font-bold num mt-0.5">1100 ppm</p>
+                <span class="text-xs text-[var(--muted-foreground)]">Skala &times;500</span>
+              </div>
+              <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3">
+                <span class="text-[var(--muted-foreground)]">Sasaran pH</span>
+                <p id="out-ph" class="text-sm font-bold num mt-0.5">5.8 &ndash; 6.2</p>
+                <span class="text-xs text-[var(--muted-foreground)]"> optimum akar</span>
+              </div>
+            </div>
+
+            <label class="space-y-1 text-xs block">
+              <span class="text-[var(--muted-foreground)] font-medium">Untuk Blok</span>
+              <select id="ec-block" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs"></select>
+            </label>
+            <button type="button" onclick="addEcToSchedule()" class="w-full py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:opacity-80 transition">+ Masukkan Bancuhan Ini Ke Jadual Baja</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Formula Stok Baja AB -->
+      <div id="formula-ab-section" class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold">Formula Stok Baja AB (Pekatan 1:100)</h3>
+            <p class="text-xs text-[var(--muted-foreground)]">Formula umum untuk fasa berbunga/berbuah. Kalau guna set baja AB siap beli, ikut label pembekal.</p>
+          </div>
+          <label class="space-y-1 text-xs">
+            <span class="text-[var(--muted-foreground)] font-medium">Isipadu setiap tong stok (Liter)</span>
+            <input id="ab-volume" type="number" min="1" max="5000" step="1" value="100" class="block w-32 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs font-semibold num" />
+          </label>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3">
+            <p class="font-bold mb-2" style="color: var(--chart-1);">Tong A</p>
+            <div id="ab-list-a" class="space-y-1"></div>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3">
+            <p class="font-bold mb-2" style="color: var(--chart-2);">Tong B</p>
+            <div id="ab-list-b" class="space-y-1"></div>
+          </div>
+        </div>
+        <ul class="list-disc pl-4 text-xs space-y-1">
+          <li><strong style="color: var(--error);">Jangan campur pekatan A dan B</strong> — kalsium akan mendap. Larutkan dalam tong berasingan.</li>
+          <li>Isi air separuh dulu, larutkan satu bahan pada satu masa, kemudian cukupkan isipadu.</li>
+          <li>Masa bancuh tangki: masukkan A, kacau dalam air, baru masukkan B.</li>
+          <li>10 ml A + 10 ml B setiap 1 L air menaikkan EC lebih kurang 2.0–2.4. Sahkan dengan meter EC &amp; pH.</li>
+          <li>Pakai sarung tangan &amp; cermin mata. Jauhkan dari kanak-kanak.</li>
+        </ul>
+      </div>
+
+      <!-- Part B: Plant Health Diagnostic -->
+      <div id="health-section" class="space-y-4 pt-2 border-t border-[var(--border)]">
+        <div class="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold tracking-tight">Pengesan Tahap Kesihatan Pokok</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Pilih gejala yang kelihatan pada daun, bunga, buah atau akar untuk kesan punca dan tindakan lebatkan buah.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- Symptom Picker -->
+          <div class="lg:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="space-y-1 text-xs">
+                <span class="text-[var(--muted-foreground)] font-medium">Blok Yang Diperiksa</span>
+                <select id="hl-block" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs font-medium"></select>
+              </label>
+              <label class="space-y-1 text-xs">
+                <span class="text-[var(--muted-foreground)] font-medium">Tarikh Pemeriksaan</span>
+                <input id="hl-date" type="date" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs" />
+              </label>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-[var(--muted-foreground)]">Ketik semua gejala yang nampak di kebun:</span>
+                <button type="button" onclick="clearSymptoms()" class="text-xs text-[var(--link)] hover:underline">Kosongkan</button>
+              </div>
+              <div id="symptom-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+            </div>
+
+            <label class="space-y-1 text-xs block">
+              <span class="text-[var(--muted-foreground)] font-medium">Catatan Tambahan (opsyenal)</span>
+              <input id="hl-note" type="text" placeholder="cth: Berlaku pada barisan hujung, 5 polibeg terkesan" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs" />
+            </label>
+          </div>
+
+          <!-- Live Health Score & Action Plan -->
+          <div class="lg:col-span-5 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-4 flex flex-col justify-between">
+            <div class="flex items-center gap-4">
+              <div class="relative h-24 w-24 shrink-0">
+                <svg viewBox="0 0 100 100" class="h-full w-full -rotate-90">
+                  <circle cx="50" cy="50" r="42" fill="none" stroke="var(--border)" stroke-width="10" />
+                  <circle id="health-ring" class="ring-progress" cx="50" cy="50" r="42" fill="none" stroke="var(--success)" stroke-width="10" stroke-linecap="round" stroke-dasharray="263.89" stroke-dashoffset="0" />
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                  <span id="health-score" class="text-2xl font-bold num">96</span>
+                  <span class="text-xs text-[var(--muted-foreground)]">/ 100</span>
+                </div>
+              </div>
+              <div class="space-y-1 min-w-0">
+                <span id="health-badge" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold">Cemerlang</span>
+                <h3 id="health-headline" class="text-sm font-bold">Pokok sihat &amp; bersedia berbuah lebat</h3>
+                <p id="health-summary" class="text-xs text-[var(--muted-foreground)]">Teruskan rutin baja AB &amp; kawalan pencegahan mingguan.</p>
+              </div>
+            </div>
+
+            <div id="health-diagnosis" class="space-y-2.5 text-xs"></div>
+
+            <div class="space-y-2 pt-1">
+              <button type="button" onclick="saveHealthLog()" class="w-full py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition">Simpan Rekod Pemeriksaan Blok</button>
+              <p class="text-xs text-[var(--muted-foreground)]">Panduan ini berdasarkan gejala visual. Jika nak semak gambar daun/buah sebenar secara terperinci, boleh lampirkan foto terus di chat.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Health Log History -->
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-3">
+          <h3 class="text-sm font-bold">Sejarah Pemeriksaan Kesihatan Pokok</h3>
+          <div id="health-history" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: KOS & UNTUNG ==================== -->
+    <section id="tab-kos" class="tab-pane space-y-5">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold tracking-tight">Kos Sampingan &amp; Untung Rugi</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Rekod baja, racun, upah pekerja, bil elektrik/air, polibeg &amp; pembungkusan untuk kira untung bersih sebenar.</p>
+        </div>
+        <button id="btn-export-cost" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-semibold hover:opacity-80 transition">Export CSV</button>
+      </div>
+
+      <!-- Summary Row -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+          <span class="text-xs text-[var(--muted-foreground)]">Jumlah Jualan</span>
+          <p id="pnl-rev" class="text-lg sm:text-xl font-bold num mt-1" style="color: var(--success);">RM 0.00</p>
+        </div>
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+          <span class="text-xs text-[var(--muted-foreground)]">Jumlah Kos</span>
+          <p id="pnl-cost" class="text-lg sm:text-xl font-bold num mt-1" style="color: var(--warning);">RM 0.00</p>
+        </div>
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+          <span class="text-xs text-[var(--muted-foreground)]">Untung / Rugi Bersih</span>
+          <p id="pnl-profit" class="text-lg sm:text-xl font-bold num mt-1">RM 0.00</p>
+        </div>
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+          <span class="text-xs text-[var(--muted-foreground)]">ROI / Margin</span>
+          <p id="pnl-roi" class="text-lg sm:text-xl font-bold num mt-1">0%</p>
+        </div>
+      </div>
+
+      <!-- Add Cost Form -->
+      <form id="form-cost" class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-4">
+        <h3 class="text-sm font-bold">+ Tambah Kos Sampingan</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <label class="space-y-1 text-xs">
+            <span class="text-[var(--muted-foreground)] font-medium">Tarikh</span>
+            <input id="c-date" type="date" required class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs" />
+          </label>
+          <label class="space-y-1 text-xs">
+            <span class="text-[var(--muted-foreground)] font-medium">Kategori</span>
+            <select id="c-cat" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs">
+              <option value="Baja">Baja</option>
+              <option value="Racun">Racun</option>
+              <option value="Upah Pekerja">Upah Pekerja</option>
+              <option value="Elektrik &amp; Air">Elektrik &amp; Air</option>
+              <option value="Benih / Polibeg / Cocopeat">Benih / Polibeg / Cocopeat</option>
+              <option value="Pembungkusan &amp; Hantar">Pembungkusan &amp; Hantar</option>
+              <option value="Penyelenggaraan">Penyelenggaraan</option>
+              <option value="Lain-lain">Lain-lain</option>
+            </select>
+          </label>
+          <label class="space-y-1 text-xs">
+            <span class="text-[var(--muted-foreground)] font-medium">Jumlah (RM)</span>
+            <input id="c-amount" type="number" step="0.01" min="0.01" required placeholder="cth: 120.00" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs num" />
+          </label>
+          <label class="space-y-1 text-xs">
+            <span class="text-[var(--muted-foreground)] font-medium">Perkara / Catatan</span>
+            <input id="c-desc" type="text" required placeholder="cth: Beli 1 set Baja AB 20L" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs" />
+          </label>
+        </div>
+        <div class="flex justify-end">
+          <button type="submit" class="w-full sm:w-auto px-5 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition">Simpan Kos</button>
+        </div>
+      </form>
+
+      <!-- Donut Breakdown + List -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-5 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-3">
+          <h3 class="text-sm font-bold">Pecahan Kos Mengikut Kategori</h3>
+          <div id="cost-donut" class="flex flex-col items-center gap-3"></div>
+        </div>
+
+        <div class="lg:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold">Senarai Kos Sampingan</h3>
+            <select id="c-filter-cat" class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs">
+              <option value="all">Semua Kategori</option>
+            </select>
+          </div>
+          <div id="cost-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav aria-label="Navigasi bawah telefon" class="sm:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-[var(--border)] bg-[var(--card)]/95 backdrop-blur-md">
+    <div class="grid grid-cols-5 px-1 py-1.5">
+      <button data-tab="dashboard" class="mnav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-xs font-medium">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        <span>Utama</span>
+      </button>
+      <button data-tab="kutipan" class="mnav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-xs font-medium">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 11h14l-1.5 9h-11L5 11Z"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <span>Kutipan</span>
+      </button>
+      <button data-tab="jadual" class="mnav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-xs font-medium">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Jadual</span>
+      </button>
+      <button data-tab="ec" class="mnav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-xs font-medium">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+        <span>EC/Sihat</span>
+      </button>
+      <button data-tab="kos" class="mnav-btn flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-xs font-medium">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        <span>Kos</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Settings / Backup Modal -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 space-y-4 soft-shadow max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Tetapan Blok &amp; Backup Data</h3>
+        <button id="btn-close-settings" class="h-8 w-8 rounded-lg border border-[var(--border)] flex items-center justify-center text-xs hover:opacity-75">&times;</button>
+      </div>
+
+      <div class="space-y-2">
+        <h4 class="text-xs font-bold text-[var(--muted-foreground)] uppercase">Urus Blok / Plot Kebun</h4>
+        <div id="settings-blocks" class="space-y-1.5"></div>
+        <div class="flex gap-2">
+          <input id="new-block-name" type="text" placeholder="cth: Blok D - Timun Jepun" class="flex-1 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs" />
+          <button id="btn-add-block" type="button" class="px-3 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">Tambah</button>
+        </div>
+      </div>
+
+      <div class="border-t border-[var(--border)] pt-3 space-y-2">
+        <h4 class="text-xs font-bold text-[var(--muted-foreground)] uppercase">Backup &amp; Pulihkan (Peranti Ini)</h4>
+        <p class="text-xs text-[var(--muted-foreground)]">Semua data disimpan dalam storan pelayar peranti ini sahaja. Simpan fail backup JSON sekali-sekala supaya tidak hilang.</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-export-json" type="button" class="py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:opacity-80">Muat Turun Backup</button>
+          <label class="py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:opacity-80 text-center cursor-pointer">
+            Import Backup
+            <input id="input-import-json" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <div class="border-t border-[var(--border)] pt-3 space-y-2">
+        <h4 class="text-xs font-bold text-[var(--muted-foreground)] uppercase">Data Contoh / Mula Baru</h4>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-reset-demo" type="button" class="py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:opacity-80">Muat Semula Contoh</button>
+          <button id="btn-clear-all" type="button" class="py-2 rounded-xl border text-xs font-semibold hover:opacity-80" style="border-color: var(--error); color: var(--error);">Kosongkan Semua</button>
+        </div>
+        <p id="clear-confirm-msg" class="hidden text-xs font-medium" style="color: var(--error);">Klik sekali lagi untuk sahkan pemadaman semua data.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'kebun_paggo_ent_v1';
+
+    const TODAY = new Date();
+    const fmtISO = (d) => {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    };
+    const addDays = (iso, days) => {
+      const dt = new Date(iso + 'T00:00:00');
+      dt.setDate(dt.getDate() + days);
+      return fmtISO(dt);
+    };
+    const relISO = (offset) => {
+      const d = new Date(TODAY);
+      d.setDate(d.getDate() + offset);
+      return fmtISO(d);
+    };
+    const fmtDateMY = (iso) => {
+      if (!iso) return '-';
+      const dt = new Date(iso + 'T00:00:00');
+      return dt.toLocaleDateString('ms-MY', { day: '2-digit', month: 'short', year: 'numeric' });
+    };
+    const fmtRM = (n) => 'RM ' + Number(n || 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    const CROP_EC = {
+      cili: {
+        name: 'Cili Fertigasi (Kulai / Centil)',
+        ph: '5.8 – 6.2',
+        stages: [
+          { id: 'benih', label: 'Anak Benih', min: 0.8, max: 1.2, def: 1.0, freq: '1–2 kali/hari (sedikit)', tip: 'Fokus pertumbuhan akar sihat. Jangan bagi EC tinggi nanti pucuk melecur.' },
+          { id: 'veg', label: 'Vegetatif', min: 1.5, max: 2.0, def: 1.8, freq: '4–5 kali/hari', tip: 'Pastikan media cocopeat lembap sekata & cukup cahaya matahari untuk pokok rendang.' },
+          { id: 'bunga', label: 'Berbunga', min: 2.0, max: 2.4, def: 2.2, freq: '5–6 kali/hari', tip: 'Tambah foliar Kalsium-Boron 1x seminggu supaya bunga tak mudah gugur.' },
+          { id: 'buah', label: 'Berbuah', min: 2.4, max: 3.0, def: 2.6, freq: '6–7 kali/hari', tip: 'EC lebih tinggi bantu rasa pedas, berat buah & warna merah sekata. Pantau EC lelehan (drain).' },
+          { id: 'tuai', label: 'Puncak Tuai', min: 2.5, max: 3.2, def: 2.8, freq: '6–8 kali/hari', tip: 'Flush air kosong 1x seminggu jika EC lelehan melebihi +0.8 dari EC masuk.' }
+        ]
+      },
+      tomato: {
+        name: 'Tomato',
+        ph: '5.8 – 6.3',
+        stages: [
+          { id: 'benih', label: 'Anak Benih', min: 0.8, max: 1.2, def: 1.0, freq: '1–2 kali/hari', tip: 'Elak media terlalu basah supaya anak benih tak kena damping-off.' },
+          { id: 'veg', label: 'Vegetatif', min: 1.6, max: 2.2, def: 1.9, freq: '4–5 kali/hari', tip: 'Buang tunas air (sucker) secara berkala supaya tenaga fokus ke batang utama.' },
+          { id: 'bunga', label: 'Berbunga', min: 2.2, max: 2.8, def: 2.5, freq: '5–6 kali/hari', tip: 'Gegarkan sedikit pokok waktu pagi untuk bantu pendebungaan.' },
+          { id: 'buah', label: 'Berbuah', min: 2.8, max: 3.6, def: 3.2, freq: '6–7 kali/hari', tip: 'Kalsium sangat penting untuk elak hujung buah busuk hitam (Blossom End Rot).' },
+          { id: 'tuai', label: 'Puncak Tuai', min: 2.6, max: 3.4, def: 3.0, freq: '6–7 kali/hari', tip: 'Jaga pengudaraan bawah pokok untuk elak penyakit kulat & buah retak.' }
+        ]
+      },
+      timun: {
+        name: 'Timun Jepun / Biasa',
+        ph: '5.8 – 6.2',
+        stages: [
+          { id: 'benih', label: 'Anak Benih', min: 0.8, max: 1.2, def: 1.0, freq: '2 kali/hari', tip: 'Pastikan akar cepat menjalar ke media tanpa bertakung air.' },
+          { id: 'veg', label: 'Vegetatif', min: 1.4, max: 1.8, def: 1.6, freq: '4–5 kali/hari', tip: 'Ikat lilitan pokok pada tali sokongan dengan kemas.' },
+          { id: 'bunga', label: 'Berbunga', min: 1.8, max: 2.2, def: 2.0, freq: '5–6 kali/hari', tip: 'Kurangkan baja N berlebihan supaya tak lebat daun sahaja tapi kurang putik.' },
+          { id: 'buah', label: 'Berbuah', min: 2.0, max: 2.5, def: 2.2, freq: '6 kali/hari', tip: 'Air yang mencukupi elak buah timun jadi bengkok atau pahit.' },
+          { id: 'tuai', label: 'Puncak Tuai', min: 2.0, max: 2.4, def: 2.2, freq: '6 kali/hari', tip: 'Tuai ikut saiz setiap 1–2 hari supaya pokok terus keluarkan putik baru.' }
+        ]
+      },
+      terung: {
+        name: 'Terung',
+        ph: '5.8 – 6.2',
+        stages: [
+          { id: 'benih', label: 'Anak Benih', min: 0.8, max: 1.2, def: 1.0, freq: '1–2 kali/hari', tip: 'Pantau kumbang kutu (flea beetle) & kutu daun sejak awal.' },
+          { id: 'veg', label: 'Vegetatif', min: 1.6, max: 2.2, def: 1.9, freq: '4–5 kali/hari', tip: 'Buang daun tua di bahagian bawah cabang Y untuk pengudaraan.' },
+          { id: 'bunga', label: 'Berbunga', min: 2.2, max: 2.8, def: 2.4, freq: '5–6 kali/hari', tip: 'Sembur Magnesium & Kalsium-Boron jika banyak bunga gugur.' },
+          { id: 'buah', label: 'Berbuah', min: 2.6, max: 3.2, def: 2.9, freq: '6–7 kali/hari', tip: 'Terung perlukan Kalium tinggi supaya kulit berkilat & daging padat.' },
+          { id: 'tuai', label: 'Puncak Tuai', min: 2.6, max: 3.0, def: 2.8, freq: '6–7 kali/hari', tip: 'Pantau ulat pengorek buah & thrips bawah daun secara berkala.' }
+        ]
+      },
+      melon: {
+        name: 'Rockmelon / Tembikai Susu',
+        ph: '5.8 – 6.2',
+        stages: [
+          { id: 'benih', label: 'Anak Benih', min: 0.8, max: 1.2, def: 1.0, freq: '1–2 kali/hari', tip: 'Kawalan suhu & kulat amat penting waktu awal semaian.' },
+          { id: 'veg', label: 'Vegetatif', min: 1.4, max: 1.8, def: 1.6, freq: '4–5 kali/hari', tip: 'Lilit sulur setiap pagi; buang tunas air hingga ruas ke-8.' },
+          { id: 'bunga', label: 'Berbunga', min: 1.8, max: 2.2, def: 2.0, freq: '5–6 kali/hari', tip: 'Lakukan pendebungaan bunga betina pada 7:30–10:00 pagi.' },
+          { id: 'buah', label: 'Berbuah (Jaring)', min: 2.2, max: 2.8, def: 2.5, freq: '6 kali/hari', tip: 'Simpan 1 buah terbaik sepokok untuk saiz premium & jaring cantik.' },
+          { id: 'tuai', label: 'Pematangan Manis', min: 2.5, max: 3.2, def: 2.8, freq: 'Kurangkan air 7 hari sebelum tuai', tip: 'Kurangkan kekerapan siraman perlahan-lahan untuk tingkatkan Brix (kemanisan).' }
+        ]
+      },
+      sayur: {
+        name: 'Sayur Daun (Sawi / Pak Choi)',
+        ph: '5.8 – 6.5',
+        stages: [
+          { id: 'benih', label: 'Anak Benih', min: 0.6, max: 0.9, def: 0.8, freq: 'Lembap sentiasa', tip: 'Guna EC rendah dulu supaya akar muda tidak terbakar.' },
+          { id: 'veg', label: 'Membesar', min: 1.2, max: 1.8, def: 1.5, freq: '2–3 kali/hari', tip: 'EC sederhana hasilkan daun rangup, hijau pekat & tak pahit.' },
+          { id: 'bunga', label: 'Pra-Tuai', min: 1.4, max: 2.0, def: 1.7, freq: '2–3 kali/hari', tip: 'Elak semburan racun kimia 14 hari sebelum menuai.' },
+          { id: 'buah', label: 'Tuai', min: 1.2, max: 1.6, def: 1.4, freq: 'Air bersih 1–2 hari akhir', tip: 'Flush ringan bantu daun rasa lebih manis & segar.' },
+          { id: 'tuai', label: 'Siap Jual', min: 1.0, max: 1.4, def: 1.2, freq: 'Tuai awal pagi', tip: 'Simpan tempat teduh/sejuk selepas tuai untuk kekalkan kesegaran.' }
+        ]
+      },
+      strawberi: {
+        name: 'Strawberi',
+        ph: '5.5 – 6.0',
+        stages: [
+          { id: 'benih', label: 'Anak Pokok', min: 0.6, max: 0.9, def: 0.7, freq: '2–3 kali/hari', tip: 'Jangan timbus pangkal pucuk (crown) dengan media.' },
+          { id: 'veg', label: 'Vegetatif', min: 0.9, max: 1.3, def: 1.1, freq: '3–4 kali/hari', tip: 'Buang sulur (runner) jika fokus pengeluaran buah.' },
+          { id: 'bunga', label: 'Berbunga', min: 1.2, max: 1.6, def: 1.4, freq: '4–5 kali/hari', tip: 'Pastikan aliran udara baik & elak daun basah waktu malam.' },
+          { id: 'buah', label: 'Berbuah', min: 1.4, max: 1.9, def: 1.6, freq: '4–5 kali/hari', tip: 'EC terlalu tinggi buat buah kecil & hujung daun terbakar.' },
+          { id: 'tuai', label: 'Puncak Tuai', min: 1.4, max: 1.8, def: 1.6, freq: '4–5 kali/hari', tip: 'Tuai bila 85–95% merah untuk tahan simpan & manis.' }
+        ]
+      }
+    };
+
+    const SYMPTOMS = [
+      { id: 'healthy', label: 'Tiada gejala — daun hijau & subur', penalty: 0, exclusive: true, cause: 'Keseimbangan baja, air & cahaya dalam keadaan baik.', action: 'Kekalkan jadual baja AB semasa dan buat pemeriksaan pencegahan 1–2 kali seminggu.' },
+      { id: 'mg', label: 'Daun tua kuning, urat kekal hijau', penalty: 14, cause: 'Kekurangan Magnesium (Mg) atau pH terlalu rendah.', action: 'Sembur foliar Epsom Salt (Magnesium Sulfate 2–3 g/L) dan semak pH tangki (5.8–6.2).' },
+      { id: 'fe', label: 'Pucuk muda kuning pucat', penalty: 16, cause: 'Kekurangan Zat Besi (Fe) atau pH media terlalu tinggi (>6.5).', action: 'Turunkan pH air baja ke 5.8–6.0 & beri Fe-EDTA / unsur surih.' },
+      { id: 'curl', label: 'Daun kerinting / bergulung ke atas', penalty: 24, cause: 'Serangan Thrips / Hama (mite) atau awal jangkitan virus kerinting.', action: 'Sembur Abamectin atau Spinetoram waktu petang di bawah daun. Gilirkan bahan aktif tiap minggu.' },
+      { id: 'burn', label: 'Tepi daun kering seperti terbakar', penalty: 18, cause: 'EC terlalu tinggi (baja pekat/garam terkumpul) atau kurang Kalium (K).', action: 'Ukur EC lelehan polibeg; flush air kosong 1–2 hari hingga EC normal.' },
+      { id: 'drop', label: 'Bunga atau putik buah mudah gugur', penalty: 20, cause: 'Kurang Kalsium-Boron, stres haba tengah hari, atau siraman tidak sekata.', action: 'Sembur foliar Ca-B setiap 7 hari & pastikan siraman konsisten masa panas terik.' },
+      { id: 'ber', label: 'Hujung buah busuk hitam', penalty: 22, cause: 'Blossom End Rot — kekurangan Kalsium (Ca) akibat EC/air turun naik.', action: 'Stabilkan jadual siraman, elak media kering mendadak & tambah foliar Kalsium Nitrat.' },
+      { id: 'fungus', label: 'Tompok coklat/hitam atau kulat putih', penalty: 22, cause: 'Penyakit kulat (Antraknos / Bintik Daun / Powdery Mildew).', action: 'Buang daun/buah terjangkit. Sembur Mancozeb, Azoxystrobin atau racun kulat kuprum (ikut PHI).' },
+      { id: 'whitefly', label: 'Serangga putih/halus bawah daun', penalty: 20, cause: 'Lalat putih (Whitefly) atau kutu daun (Aphids) — pembawa virus!', action: 'Pasang perangkap lekat kuning + sembur minyak neem/sabun kalium atau racun serangga sistemik.' },
+      { id: 'wilt', label: 'Pokok layu walaupun media basah', penalty: 30, cause: 'Masalah akar, stres haba melampau, atau jangkitan kulat akar (Pythium/Fusarium).', action: 'Semak saliran polibeg jangan bertakung. Asingkan pokok teruk & rawat akar dengan Trichoderma.' },
+      { id: 'small', label: 'Buah kecil & lambat membesar', penalty: 14, cause: 'Kekurangan Kalium (K) / baja fasa buah atau pokok terlalu rimbun.', action: 'Tingkatkan EC sedikit mengikut julat fasa buah & pangkas tunas air/daun tua bawah.' }
+    ];
+
+    const COST_CATS = ['Baja', 'Racun', 'Upah Pekerja', 'Elektrik & Air', 'Benih / Polibeg / Cocopeat', 'Pembungkusan & Hantar', 'Penyelenggaraan', 'Lain-lain'];
+    const CHART_COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)', 'var(--chart-6)', 'var(--warning)', 'var(--muted-foreground)'];
+
+    function createDemoState() {
+      return {
+        blocks: ['Blok A - Cili Kulai', 'Blok B - Tomato', 'Blok C - Terung'],
+        harvests: [
+          { id: 'h1', date: relISO(-45), block: 'Blok A - Cili Kulai', grade: 'A', weight: 42, price: 12.5, note: 'Pasar Borong' },
+          { id: 'h2', date: relISO(-38), block: 'Blok B - Tomato', grade: 'A', weight: 30, price: 6.5, note: 'Kedai Runcit Pak Ali' },
+          { id: 'h3', date: relISO(-18), block: 'Blok A - Cili Kulai', grade: 'A', weight: 58.5, price: 13.0, note: 'Restoran Paggo' },
+          { id: 'h4', date: relISO(-12), block: 'Blok A - Cili Kulai', grade: 'B', weight: 21, price: 9.0, note: 'Pasar Tani' },
+          { id: 'h5', date: relISO(-7), block: 'Blok C - Terung', grade: 'A', weight: 34, price: 7.5, note: 'Borong Mingguan' },
+          { id: 'h6', date: relISO(-2), block: 'Blok B - Tomato', grade: 'A', weight: 46.5, price: 7.0, note: 'Ejen Pasar' }
+        ],
+        schedules: [
+          { id: 's1', type: 'racun', date: relISO(-2), block: 'Blok A - Cili Kulai', product: 'Abamectin 1.8EC', cat: 'Serangga / Hama', dose: '1.0 ml / 1 L air', phi: 7, repeat: 7, done: true, note: 'Sembur bawah daun kawal thrips' },
+          { id: 's2', type: 'baja', date: relISO(0), block: 'Blok A - Cili Kulai', product: 'Baja AB (Fasa Buah)', cat: 'Fertigasi AB', dose: 'EC 2.6 mS/cm (Tangki 600L)', phi: 0, repeat: 1, done: false, note: 'Siraman 6 kali sehari' },
+          { id: 's3', type: 'racun', date: relISO(0), block: 'Blok B - Tomato', product: 'Mancozeb 80WP', cat: 'Kulat', dose: '2.0 g / 1 L air', phi: 7, repeat: 7, done: false, note: 'Cegah bintik daun musim lembap' },
+          { id: 's4', type: 'baja', date: relISO(2), block: 'Blok C - Terung', product: 'Foliar Kalsium-Boron', cat: 'Foliar / Penggalak Buah', dose: '2.0 ml / 1 L air', phi: 0, repeat: 7, done: false, note: 'Elak bunga & putik gugur' },
+          { id: 's5', type: 'racun', date: relISO(-1), block: 'Blok C - Terung', product: 'Minyak Neem + Sabun', cat: 'Organik', dose: '5.0 ml / 1 L air', phi: 1, repeat: 5, done: false, note: 'Kawal whitefly bawah daun' }
+        ],
+        costs: [
+          { id: 'c1', date: relISO(-42), cat: 'Benih / Polibeg / Cocopeat', amount: 380, desc: 'Top-up cocopeat & polibeg gantian' },
+          { id: 'c2', date: relISO(-35), cat: 'Baja', amount: 260, desc: '1 set pati Baja AB 20L' },
+          { id: 'c3', date: relISO(-20), cat: 'Racun', amount: 145, desc: 'Abamectin + Mancozeb + pelekat' },
+          { id: 'c4', date: relISO(-14), cat: 'Upah Pekerja', amount: 420, desc: 'Upah tuai & pruning separuh bulan' },
+          { id: 'c5', date: relISO(-8), cat: 'Elektrik & Air', amount: 118.5, desc: 'Bil elektrik pam fertigasi' },
+          { id: 'c6', date: relISO(-3), cat: 'Pembungkusan & Hantar', amount: 85, desc: 'Plastik bungkus, bakul & minyak' }
+        ],
+        healthLogs: [
+          { id: 'hl1', date: relISO(-5), block: 'Blok A - Cili Kulai', score: 80, symptoms: ['drop'], note: 'Sedikit bunga gugur masa cuaca panas' },
+          { id: 'hl2', date: relISO(-3), block: 'Blok B - Tomato', score: 96, symptoms: ['healthy'], note: 'Daun segar, buah lebat sekata' },
+          { id: 'hl3', date: relISO(-1), block: 'Blok C - Terung', score: 76, symptoms: ['curl'], note: 'Nampak thrips di 3 pokok hujung baris' }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let activeTab = 'dashboard';
+    let schedTypeFilter = 'all';
+    let selectedStageId = 'buah';
+    let selectedSymptoms = new Set(['healthy']);
+    let clearArmed = false;
+
+    function normalizeState(d) {
+      ['harvests', 'schedules', 'costs', 'healthLogs'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
+      if (!Array.isArray(d.blocks) || !d.blocks.length) d.blocks = ['Blok A'];
+      return d;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.harvests)) return normalizeState(parsed);
+        }
+      } catch (e) {}
+      return createDemoState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function showToast(msg, tone = 'success') {
+      const t = document.getElementById('toast');
+      const dot = document.getElementById('toast-dot');
+      document.getElementById('toast-text').textContent = msg;
+      dot.style.background = tone === 'error' ? 'var(--error)' : tone === 'warning' ? 'var(--warning)' : 'var(--success)';
+      t.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    function uid(prefix) {
+      return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    }
+
+    /* ---------------- NAVIGATION ---------------- */
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.add('active');
+
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const isAct = b.dataset.tab === tab;
+        b.classList.toggle('bg-[var(--primary)]', isAct);
+        b.classList.toggle('text-[var(--primary-foreground)]', isAct);
+        b.classList.toggle('text-[var(--muted-foreground)]', !isAct);
+      });
+
+      document.querySelectorAll('.mnav-btn').forEach(b => {
+        const isAct = b.dataset.tab === tab;
+        b.style.color = isAct ? 'var(--primary)' : 'var(--muted-foreground)';
+        b.style.background = isAct ? 'color-mix(in srgb, var(--primary) 12%, transparent)' : 'transparent';
+      });
+
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    /* ---------------- POPULATE SELECTS ---------------- */
+    function populateBlockSelects() {
+      const ids = ['h-block', 's-block', 'hl-block', 'ec-block'];
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        const cur = el.value;
+        el.innerHTML = state.blocks.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('');
+        if (state.blocks.includes(cur)) el.value = cur;
+      });
+
+      const hf = document.getElementById('h-filter-block');
+      const curHf = hf.value;
+      hf.innerHTML = `<option value="all">Semua Blok</option>` + state.blocks.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('');
+      hf.value = state.blocks.includes(curHf) ? curHf : 'all';
+
+      const cf = document.getElementById('c-filter-cat');
+      const curCf = cf.value;
+      cf.innerHTML = `<option value="all">Semua Kategori</option>` + COST_CATS.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      if (curCf) cf.value = curCf;
+
+      document.getElementById('hero-block-count').textContent = `${state.blocks.length} blok aktif`;
+    }
+
+    /* ---------------- DASHBOARD ---------------- */
+    function getFilteredByPeriod(items) {
+      const p = document.getElementById('dash-period').value;
+      if (p === 'all') return items;
+      const ym = fmtISO(TODAY).slice(0, 7);
+      return items.filter(i => (i.date || '').startsWith(ym));
+    }
+
+    function renderDashboard() {
+      const harvests = getFilteredByPeriod(state.harvests);
+      const costs = getFilteredByPeriod(state.costs);
+
+      const totalKg = harvests.reduce((s, x) => s + Number(x.weight), 0);
+      const totalRev = harvests.reduce((s, x) => s + Number(x.weight) * Number(x.price), 0);
+      const totalCost = costs.reduce((s, x) => s + Number(x.amount), 0);
+      const profit = totalRev - totalCost;
+      const margin = totalRev > 0 ? (profit / totalRev) * 100 : 0;
+
+      document.getElementById('kpi-kg').textContent = `${totalKg.toFixed(1)} kg`;
+      document.getElementById('kpi-kg-sub').textContent = `${harvests.length} rekod tuaian`;
+      document.getElementById('kpi-rev').textContent = fmtRM(totalRev);
+      document.getElementById('kpi-avg-price').textContent = totalKg > 0 ? `Purata ${fmtRM(totalRev / totalKg)}/kg` : 'Purata RM 0.00/kg';
+      document.getElementById('kpi-cost').textContent = fmtRM(totalCost);
+      document.getElementById('kpi-cost-kg').textContent = totalKg > 0 ? `Kos ${fmtRM(totalCost / totalKg)}/kg` : 'Kos RM 0.00/kg';
+
+      const profitEl = document.getElementById('kpi-profit');
+      profitEl.textContent = (profit >= 0 ? '' : '-') + fmtRM(Math.abs(profit));
+      profitEl.style.color = profit >= 0 ? 'var(--success)' : 'var(--error)';
+      const marginEl = document.getElementById('kpi-margin');
+      marginEl.textContent = `Margin ${margin.toFixed(1)}%`;
+      marginEl.style.color = profit >= 0 ? 'var(--success)' : 'var(--error)';
+      const pIcon = document.getElementById('kpi-profit-icon');
+      pIcon.style.background = `color-mix(in srgb, ${profit >= 0 ? 'var(--success)' : 'var(--error)'} 16%, transparent)`;
+      pIcon.style.color = profit >= 0 ? 'var(--success)' : 'var(--error)';
+
+      renderMonthlyChart();
+      renderDashAlerts();
+      renderDashHealth();
+      renderDashBlocks(harvests);
+    }
+
+    function renderMonthlyChart() {
+      const box = document.getElementById('dash-chart');
+      const map = {};
+      state.harvests.forEach(h => {
+        const ym = (h.date || '').slice(0, 7);
+        if (!ym) return;
+        map[ym] = map[ym] || { rev: 0, cost: 0 };
+        map[ym].rev += Number(h.weight) * Number(h.price);
+      });
+      state.costs.forEach(c => {
+        const ym = (c.date || '').slice(0, 7);
+        if (!ym) return;
+        map[ym] = map[ym] || { rev: 0, cost: 0 };
+        map[ym].cost += Number(c.amount);
+      });
+
+      const keys = Object.keys(map).sort().slice(-6);
+      if (!keys.length) {
+        box.innerHTML = `<p class="text-xs text-[var(--muted-foreground)] py-8 text-center">Belum ada rekod jualan atau kos untuk dipaparkan.</p>`;
+        return;
+      }
+      const maxVal = Math.max(100, ...keys.flatMap(k => [map[k].rev, map[k].cost]));
+      const W = 520, H = 200, padL = 52, padR = 16, padT = 18, padB = 34;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const groupW = plotW / keys.length;
+      const barW = Math.min(28, groupW * 0.3);
+
+      let grid = '';
+      for (let i = 0; i <= 4; i++) {
+        const v = (maxVal / 4) * i;
+        const y = padT + plotH - (plotH * i) / 4;
+        grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="3 3" />`;
+        grid += `<text x="${padL - 8}" y="${y + 4}" font-size="12" fill="var(--muted-foreground)" text-anchor="end">${Math.round(v)}</text>`;
+      }
+
+      let bars = '';
+      keys.forEach((k, idx) => {
+        const cx = padL + idx * groupW + groupW / 2;
+        const rH = (map[k].rev / maxVal) * plotH;
+        const cH = (map[k].cost / maxVal) * plotH;
+        const [yr, mo] = k.split('-');
+        const label = new Date(Number(yr), Number(mo) - 1, 1).toLocaleDateString('ms-MY', { month: 'short' }) + ' ' + yr.slice(2);
+        bars += `<g>
+          <rect x="${cx - barW - 2}" y="${padT + plotH - rH}" width="${barW}" height="${Math.max(2, rH)}" rx="5" fill="var(--success)">
+            <title>Jualan ${label}: ${fmtRM(map[k].rev)}</title>
+          </rect>
+          <rect x="${cx + 2}" y="${padT + plotH - cH}" width="${barW}" height="${Math.max(2, cH)}" rx="5" fill="var(--warning)">
+            <title>Kos ${label}: ${fmtRM(map[k].cost)}</title>
+          </rect>
+          <text x="${cx}" y="${H - 10}" font-size="12" fill="var(--muted-foreground)" text-anchor="middle">${label}</text>
+        </g>`;
+      });
+
+      box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full min-w-[360px] h-auto">${grid}${bars}</svg>`;
+    }
+
+    function renderDashAlerts() {
+      const box = document.getElementById('dash-alerts');
+      const today = fmtISO(TODAY);
+      const alerts = [];
+
+      // Active PHI warnings
+      state.schedules.filter(s => s.type === 'racun' && s.done && Number(s.phi) > 0).forEach(s => {
+        const safeDate = addDays(s.date, Number(s.phi));
+        if (safeDate > today) {
+          alerts.push({ tone: 'error', title: `Jangan tuai: ${s.block}`, sub: `Kesan ${s.product} — selamat selepas ${fmtDateMY(safeDate)}` });
+        }
+      });
+
+      // Overdue & today tasks
+      state.schedules.filter(s => !s.done && s.date <= addDays(today, 2))
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .forEach(s => {
+          const isOver = s.date < today;
+          const isToday = s.date === today;
+          alerts.push({
+            tone: isOver ? 'error' : isToday ? 'warning' : 'success',
+            title: `${s.type === 'racun' ? 'Sembur' : 'Baja'}: ${s.product}`,
+            sub: `${s.block} • ${isOver ? 'Lewat (' + fmtDateMY(s.date) + ')' : isToday ? 'Hari ini' : fmtDateMY(s.date)}`
+          });
+        });
+
+      if (!alerts.length) {
+        box.innerHTML = `<div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 text-center text-xs text-[var(--muted-foreground)]">Tiada tugasan lewat atau sekatan PHI hari ini. Kebun terkawal!</div>`;
+        return;
+      }
+
+      box.innerHTML = alerts.slice(0, 5).map(a => {
+        const color = a.tone === 'error' ? 'var(--error)' : a.tone === 'warning' ? 'var(--warning)' : 'var(--success)';
+        return `<div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 flex items-start gap-2.5">
+          <span class="mt-1 h-2.5 w-2.5 rounded-full shrink-0" style="background: ${color};"></span>
+          <div class="min-w-0">
+            <p class="text-xs font-semibold truncate">${esc(a.title)}</p>
+            <p class="text-xs text-[var(--muted-foreground)]">${esc(a.sub)}</p>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function scoreMeta(score) {
+      if (score >= 88) return { label: 'Cemerlang', color: 'var(--success)', headline: 'Pokok sihat & bersedia berbuah lebat' };
+      if (score >= 72) return { label: 'Baik', color: 'var(--chart-1)', headline: 'Keadaan baik, pantau gejala ringan' };
+      if (score >= 52) return { label: 'Perlu Tindakan', color: 'var(--warning)', headline: 'Rawat segera supaya hasil tak jatuh' };
+      return { label: 'Kritikal', color: 'var(--error)', headline: 'Tindakan pantas diperlukan!' };
+    }
+
+    function renderDashHealth() {
+      const box = document.getElementById('dash-health');
+      const items = state.blocks.map(b => {
+        const log = [...state.healthLogs].sort((a, b) => b.date.localeCompare(a.date)).find(l => l.block === b);
+        return { block: b, log };
+      });
+      box.innerHTML = items.map(({ block, log }) => {
+        const sc = log ? log.score : null;
+        const meta = sc !== null ? scoreMeta(sc) : { label: 'Belum semak', color: 'var(--muted-foreground)' };
+        return `<div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-xs font-bold truncate">${esc(block)}</p>
+            <p class="text-xs text-[var(--muted-foreground)]">${log ? 'Disemak ' + fmtDateMY(log.date) : 'Tiada rekod pemeriksaan'}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="px-2 py-0.5 rounded-full text-xs font-semibold" style="background: color-mix(in srgb, ${meta.color} 15%, transparent); color: ${meta.color};">${meta.label}</span>
+            <span class="text-sm font-bold num w-8 text-right">${sc !== null ? sc : '-'}</span>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderDashBlocks(harvests) {
+      const box = document.getElementById('dash-blocks');
+      const map = {};
+      harvests.forEach(h => {
+        map[h.block] = map[h.block] || { kg: 0, rm: 0 };
+        map[h.block].kg += Number(h.weight);
+        map[h.block].rm += Number(h.weight) * Number(h.price);
+      });
+      const rows = Object.entries(map).sort((a, b) => b[1].rm - a[1].rm);
+      if (!rows.length) {
+        box.innerHTML = `<p class="text-xs text-[var(--muted-foreground)] py-4 text-center">Belum ada kutipan direkodkan.</p>`;
+        return;
+      }
+      const maxRm = Math.max(1, ...rows.map(r => r[1].rm));
+      box.innerHTML = rows.map(([b, v], i) => `
+        <div class="space-y-1">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="font-semibold truncate">${esc(b)}</span>
+            <span class="num text-[var(--muted-foreground)] shrink-0"><strong class="text-[var(--foreground)]">${v.kg.toFixed(1)} kg</strong> &bull; ${fmtRM(v.rm)}</span>
+          </div>
+          <div class="h-2.5 w-full rounded-full bg-[var(--background)] border border-[var(--border)] overflow-hidden">
+            <div class="h-full rounded-full" style="width: ${(v.rm / maxRm) * 100}%; background: ${CHART_COLORS[i % CHART_COLORS.length]};"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('dash-period').addEventListener('change', renderDashboard);
+
+    /* ---------------- KUTIPAN ---------------- */
+    function updateHarvestLiveTotal() {
+      const w = Number(document.getElementById('h-weight').value) || 0;
+      const p = Number(document.getElementById('h-price').value) || 0;
+      document.getElementById('h-live-total').textContent = fmtRM(w * p);
+    }
+    ['h-weight', 'h-price'].forEach(id => document.getElementById(id).addEventListener('input', updateHarvestLiveTotal));
+
+    document.getElementById('form-harvest').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const rec = {
+        id: uid('h'),
+        date: document.getElementById('h-date').value,
+        block: document.getElementById('h-block').value,
+        grade: document.getElementById('h-grade').value,
+        weight: Number(document.getElementById('h-weight').value),
+        price: Number(document.getElementById('h-price').value),
+        note: document.getElementById('h-note').value.trim()
+      };
+      if (rec.weight <= 0 || rec.price <= 0) return showToast('Berat dan harga mesti melebihi 0.', 'error');
+      state.harvests.unshift(rec);
+      saveState();
+      document.getElementById('h-weight').value = '';
+      document.getElementById('h-note').value = '';
+      updateHarvestLiveTotal();
+      renderAll();
+      showToast(`Kutipan ${rec.weight} kg (${fmtRM(rec.weight * rec.price)}) disimpan!`);
+    });
+
+    function deleteHarvest(id) {
+      state.harvests = state.harvests.filter(x => x.id !== id);
+      saveState();
+      renderAll();
+      showToast('Rekod kutipan dipadam.', 'warning');
+    }
+
+    function renderKutipan() {
+      const fb = document.getElementById('h-filter-block').value;
+      const fg = document.getElementById('h-filter-grade').value;
+      const rows = [...state.harvests]
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .filter(r => (fb === 'all' || r.block === fb) && (fg === 'all' || r.grade === fg));
+
+      // Grade summary
+      const grades = ['A', 'B', 'C', 'Campur'];
+      document.getElementById('harvest-grade-strip').innerHTML = grades.map((g, i) => {
+        const sub = state.harvests.filter(x => x.grade === g);
+        const kg = sub.reduce((s, x) => s + Number(x.weight), 0);
+        const rm = sub.reduce((s, x) => s + Number(x.weight) * Number(x.price), 0);
+        return `<div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
+          <span class="text-xs font-medium text-[var(--muted-foreground)]">Gred ${g}</span>
+          <p class="text-base font-bold num mt-0.5">${kg.toFixed(1)} kg</p>
+          <p class="text-xs num" style="color: ${CHART_COLORS[i]};">${fmtRM(rm)}</p>
+        </div>`;
+      }).join('');
+
+      const list = document.getElementById('harvest-list');
+      if (!rows.length) {
+        list.innerHTML = `<p class="text-xs text-[var(--muted-foreground)] py-6 text-center">Tiada rekod kutipan ditemui.</p>`;
+        return;
+      }
+
+      list.innerHTML = `<table class="w-full min-w-[520px] text-left text-xs">
+        <thead class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+          <tr>
+            <th class="py-2 pr-3 font-semibold">Tarikh</th>
+            <th class="py-2 pr-3 font-semibold">Blok</th>
+            <th class="py-2 pr-3 font-semibold">Gred</th>
+            <th class="py-2 pr-3 font-semibold text-right">Berat (kg)</th>
+            <th class="py-2 pr-3 font-semibold text-right">RM/kg</th>
+            <th class="py-2 pr-3 font-semibold text-right">Jumlah</th>
+            <th class="py-2 font-semibold text-right">Tindakan</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[var(--border)]">
+          ${rows.map(r => `<tr>
+            <td class="py-2.5 pr-3 whitespace-nowrap">${fmtDateMY(r.date)}</td>
+            <td class="py-2.5 pr-3">
+              <div class="font-semibold">${esc(r.block)}</div>
+              ${r.note ? `<div class="text-[var(--muted-foreground)]">${esc(r.note)}</div>` : ''}
+            </td>
+            <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] font-semibold">${esc(r.grade)}</span></td>
+            <td class="py-2.5 pr-3 text-right num font-medium">${Number(r.weight).toFixed(1)}</td>
+            <td class="py-2.5 pr-3 text-right num">${Number(r.price).toFixed(2)}</td>
+            <td class="py-2.5 pr-3 text-right num font-bold" style="color: var(--success);">${fmtRM(r.weight * r.price)}</td>
+            <td class="py-2.5 text-right"><button onclick="deleteHarvest('${r.id}')" class="px-2 py-1 rounded-lg border border-[var(--border)] hover:opacity-75" style="color: var(--error);">Padam</button></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+    }
+
+    ['h-filter-block', 'h-filter-grade'].forEach(id => document.getElementById(id).addEventListener('change', renderKutipan));
+
+    /* ---------------- JADUAL RACUN & BAJA ---------------- */
+    const RACUN_CATS = ['Serangga / Hama', 'Kulat', 'Rumpai', 'Organik', 'Bakteria / Virus'];
+    const BAJA_CATS = ['Fertigasi AB', 'Foliar / Penggalak Buah', 'Baja Butir / NPK', 'Organik / Kompos', 'Rawatan Akar / pH'];
+
+    function setScheduleType(type) {
+      document.getElementById('s-type').value = type;
+      document.querySelectorAll('.stype-btn').forEach(b => b.classList.toggle('chip-active', b.dataset.stype === type));
+      const catSel = document.getElementById('s-cat');
+      const cats = type === 'racun' ? RACUN_CATS : BAJA_CATS;
+      catSel.innerHTML = cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      document.getElementById('s-phi-wrap').classList.toggle('hidden', type !== 'racun');
+      document.getElementById('s-product').placeholder = type === 'racun' ? 'cth: Abamectin 1.8EC' : 'cth: Baja AB / Ca-B';
+      document.getElementById('s-phi-hint').textContent = type === 'racun'
+        ? 'Tip: Elak sembur racun waktu tengah hari panas terik; pilih awal pagi atau lewat petang.'
+        : 'Tip: Untuk fertigasi, semak EC & pH air sebelum buka pam supaya akar tak terbakar.';
+    }
+    document.querySelectorAll('.stype-btn').forEach(b => b.addEventListener('click', () => setScheduleType(b.dataset.stype)));
+
+    document.getElementById('form-schedule').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const type = document.getElementById('s-type').value;
+      const rec = {
+        id: uid('s'),
+        type,
+        date: document.getElementById('s-date').value,
+        block: document.getElementById('s-block').value,
+        product: document.getElementById('s-product').value.trim(),
+        cat: document.getElementById('s-cat').value,
+        dose: document.getElementById('s-dose').value.trim(),
+        phi: type === 'racun' ? Number(document.getElementById('s-phi').value || 0) : 0,
+        repeat: Number(document.getElementById('s-repeat').value || 0),
+        done: false,
+        note: document.getElementById('s-note').value.trim()
+      };
+      state.schedules.unshift(rec);
+      saveState();
+      document.getElementById('s-product').value = '';
+      document.getElementById('s-dose').value = '';
+      document.getElementById('s-note').value = '';
+      renderAll();
+      showToast(`Jadual ${type} "${rec.product}" ditambah!`);
+    });
+
+    function toggleScheduleDone(id) {
+      const s = state.schedules.find(x => x.id === id);
+      if (!s) return;
+      s.done = !s.done;
+      saveState();
+      renderAll();
+      showToast(s.done ? 'Ditanda selesai!' : 'Ditukar ke belum selesai.');
+    }
+
+    function repeatSchedule(id) {
+      const s = state.schedules.find(x => x.id === id);
+      if (!s) return;
+      const days = s.repeat > 0 ? s.repeat : 7;
+      const next = { ...s, id: uid('s'), date: addDays(s.date, days), done: false };
+      state.schedules.unshift(next);
+      saveState();
+      renderAll();
+      showToast(`Pusingan seterusnya dijadualkan pada ${fmtDateMY(next.date)}.`);
+    }
+
+    function deleteSchedule(id) {
+      state.schedules = state.schedules.filter(x => x.id !== id);
+      saveState();
+      renderAll();
+      showToast('Jadual dipadam.', 'warning');
+    }
+
+    document.querySelectorAll('.sfilter-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        schedTypeFilter = b.dataset.sfilter;
+        document.querySelectorAll('.sfilter-btn').forEach(x => x.classList.toggle('chip-active', x.dataset.sfilter === schedTypeFilter));
+        renderJadual();
+      });
+    });
+    document.getElementById('s-status-filter').addEventListener('change', renderJadual);
+
+    function renderJadual() {
+      const stFilter = document.getElementById('s-status-filter').value;
+      const today = fmtISO(TODAY);
+      const rows = [...state.schedules]
+        .filter(s => (schedTypeFilter === 'all' || s.type === schedTypeFilter))
+        .filter(s => stFilter === 'all' ? true : stFilter === 'done' ? s.done : !s.done)
+        .sort((a, b) => (a.done === b.done ? a.date.localeCompare(b.date) : a.done ? 1 : -1));
+
+      const box = document.getElementById('schedule-list');
+      if (!rows.length) {
+        box.innerHTML = `<p class="text-xs text-[var(--muted-foreground)] py-6 text-center">Tiada jadual dalam penapis ini.</p>`;
+        return;
+      }
+
+      box.innerHTML = rows.map(s => {
+        const isOver = !s.done && s.date < today;
+        const isToday = !s.done && s.date === today;
+        const badgeColor = s.done ? 'var(--success)' : isOver ? 'var(--error)' : isToday ? 'var(--warning)' : 'var(--chart-1)';
+        const badgeText = s.done ? 'Selesai' : isOver ? 'Lewat' : isToday ? 'Hari Ini' : 'Akan Datang';
+        const typeColor = s.type === 'racun' ? 'var(--error)' : 'var(--success)';
+        const safeDate = (s.type === 'racun' && s.phi > 0) ? addDays(s.date, Number(s.phi)) : null;
+
+        return `<div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${s.done ? 'opacity-75' : ''}">
+          <div class="flex items-start gap-3 min-w-0">
+            <button onclick="toggleScheduleDone('${s.id}')" title="Tanda selesai" class="mt-0.5 h-5 w-5 rounded-md border flex items-center justify-center shrink-0 transition" style="border-color: ${s.done ? 'var(--success)' : 'var(--border)'}; background: ${s.done ? 'var(--success)' : 'transparent'}; color: var(--primary-foreground);">
+              ${s.done ? '&#10003;' : ''}
+            </button>
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-full text-xs font-semibold uppercase" style="background: color-mix(in srgb, ${typeColor} 14%, transparent); color: ${typeColor};">${s.type}</span>
+                <span class="text-xs font-bold ${s.done ? 'line-through' : ''}">${esc(s.product)}</span>
+                <span class="px-2 py-0.5 rounded-full text-xs font-semibold" style="background: color-mix(in srgb, ${badgeColor} 15%, transparent); color: ${badgeColor};">${badgeText}</span>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)]">${fmtDateMY(s.date)} &bull; <strong>${esc(s.block)}</strong> &bull; ${esc(s.cat)} &bull; Dos: <strong class="text-[var(--foreground)]">${esc(s.dose)}</strong></p>
+              ${safeDate ? `<p class="text-xs font-medium" style="color: ${safeDate > today && s.done ? 'var(--error)' : 'var(--muted-foreground)'};">PHI ${s.phi} hari &mdash; selamat tuai selepas <strong>${fmtDateMY(safeDate)}</strong></p>` : ''}
+              ${s.note ? `<p class="text-xs text-[var(--muted-foreground)]">${esc(s.note)}</p>` : ''}
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0 pl-8 sm:pl-0">
+            <button onclick="repeatSchedule('${s.id}')" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-medium hover:opacity-80">+${s.repeat > 0 ? s.repeat : 7}h</button>
+            <button onclick="deleteSchedule('${s.id}')" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-medium hover:opacity-80" style="color: var(--error);">Padam</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    /* ---------------- EC CALCULATOR ---------------- */
+    function initECControls() {
+      const sel = document.getElementById('ec-crop');
+      sel.innerHTML = Object.entries(CROP_EC).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join('');
+      sel.addEventListener('change', () => {
+        renderStages();
+        applyStageDefaultEC();
+      });
+      ['ec-tank', 'ec-target', 'ec-base', 'ec-ratio'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateECCalc);
+      });
+      renderStages();
+      applyStageDefaultEC();
+    }
+
+    function renderStages() {
+      const crop = CROP_EC[document.getElementById('ec-crop').value];
+      const box = document.getElementById('ec-stages');
+      box.innerHTML = crop.stages.map(st => `
+        <button type="button" data-stage="${st.id}" class="stage-btn px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-semibold transition ${st.id === selectedStageId ? 'chip-active' : 'bg-[var(--background)]'}">${esc(st.label)}</button>
+      `).join('');
+      box.querySelectorAll('.stage-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          selectedStageId = b.dataset.stage;
+          renderStages();
+          applyStageDefaultEC();
+        });
+      });
+    }
+
+    function applyStageDefaultEC() {
+      const crop = CROP_EC[document.getElementById('ec-crop').value];
+      const st = crop.stages.find(s => s.id === selectedStageId) || crop.stages[0];
+      document.getElementById('ec-target').value = st.def;
+      updateECCalc();
+    }
+
+    function arcSegment(r, startFrac, endFrac) {
+      const cx = 120, cy = 120;
+      const a1 = Math.PI - startFrac * Math.PI;
+      const a2 = Math.PI - endFrac * Math.PI;
+      const x1 = cx + r * Math.cos(a1), y1 = cy - r * Math.sin(a1);
+      const x2 = cx + r * Math.cos(a2), y2 = cy - r * Math.sin(a2);
+      const large = 0; // separuh bulatan: arka tak pernah lebih 180 darjah
+      return `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+    }
+
+    function updateECCalc() {
+      const crop = CROP_EC[document.getElementById('ec-crop').value];
+      const st = crop.stages.find(s => s.id === selectedStageId) || crop.stages[0];
+      const tank = Math.max(0, Number(document.getElementById('ec-tank').value) || 0);
+      const target = Number(document.getElementById('ec-target').value);
+      const base = Number(document.getElementById('ec-base').value);
+      const ratio = Math.max(0.5, Number(document.getElementById('ec-ratio').value) || 5);
+
+      document.getElementById('ec-target-label').textContent = `${target.toFixed(1)} mS/cm`;
+      document.getElementById('ec-base-label').textContent = `${base.toFixed(2)} mS/cm`;
+      document.getElementById('ec-rec-range').textContent = `${st.min.toFixed(1)} – ${st.max.toFixed(1)} mS/cm`;
+      document.getElementById('ec-gauge-value').textContent = `${target.toFixed(1)} mS/cm`;
+
+      const delta = Math.max(0, target - base);
+      const mlEach = Math.round(delta * ratio * tank);
+      const ppm = Math.round(target * 500);
+
+      document.getElementById('out-ml-a').textContent = `${mlEach.toLocaleString('en-MY')} ml`;
+      document.getElementById('out-l-a').textContent = `(${(mlEach / 1000).toFixed(2)} L)`;
+      document.getElementById('out-ml-b').textContent = `${mlEach.toLocaleString('en-MY')} ml`;
+      document.getElementById('out-l-b').textContent = `(${(mlEach / 1000).toFixed(2)} L)`;
+      document.getElementById('out-ppm').textContent = `${ppm.toLocaleString('en-MY')} ppm`;
+      document.getElementById('out-ph').textContent = crop.ph;
+
+      // Gauge arc segments (0 to 4.0)
+      document.getElementById('gauge-low').setAttribute('d', arcSegment(90, 0, Math.min(1, st.min / 4)));
+      document.getElementById('gauge-opt').setAttribute('d', arcSegment(90, Math.min(1, st.min / 4), Math.min(1, st.max / 4)));
+      document.getElementById('gauge-high').setAttribute('d', arcSegment(90, Math.min(1, st.max / 4), 1));
+
+      const deg = -90 + (Math.min(4, Math.max(0, target)) / 4) * 180;
+      document.getElementById('gauge-needle').style.transform = `rotate(${deg}deg)`;
+
+      const badge = document.getElementById('ec-status-badge');
+      let statusMsg = '';
+      if (target < st.min) {
+        badge.textContent = 'Terlalu Rendah';
+        badge.style.background = 'color-mix(in srgb, var(--warning) 18%, transparent)';
+        badge.style.color = 'var(--warning)';
+        statusMsg = `Nutrisi mungkin tak cukup untuk fasa <strong>${esc(st.label)}</strong> — buah boleh jadi kecil atau lambat membesar.`;
+      } else if (target > st.max) {
+        badge.textContent = 'Tinggi (Risiko Terbakar)';
+        badge.style.background = 'color-mix(in srgb, var(--error) 18%, transparent)';
+        badge.style.color = 'var(--error)';
+        statusMsg = `EC melebihi julat optimum! Pantau tepi daun melecur &amp; elak garam terkumpul di polibeg.`;
+      } else {
+        badge.textContent = 'Optimum';
+        badge.style.background = 'color-mix(in srgb, var(--success) 18%, transparent)';
+        badge.style.color = 'var(--success)';
+        statusMsg = `Tepat dalam julat terbaik untuk <strong>${esc(crop.name)}</strong> fasa <strong>${esc(st.label)}</strong>.`;
+      }
+
+      document.getElementById('ec-advice-box').innerHTML = `
+        <p>${statusMsg}</p>
+        <p class="text-[var(--muted-foreground)]"><strong>Siraman:</strong> ${esc(st.freq)} &bull; <strong>Tip lebat buah:</strong> ${esc(st.tip)}</p>
+      `;
+    }
+
+    function addEcToSchedule() {
+      const crop = CROP_EC[document.getElementById('ec-crop').value];
+      const st = crop.stages.find(s => s.id === selectedStageId) || crop.stages[0];
+      const tank = Number(document.getElementById('ec-tank').value);
+      if (!(tank > 0)) return showToast('Isi kapasiti tangki dulu.', 'error');
+      const base = Number(document.getElementById('ec-base').value);
+      if (Number(document.getElementById('ec-target').value) <= base) return showToast('EC sasaran mesti lebih tinggi dari EC air kosong.', 'error');
+      const block = document.getElementById('ec-block').value;
+      const target = Number(document.getElementById('ec-target').value).toFixed(1);
+      const mlA = document.getElementById('out-ml-a').textContent;
+      const dose = `EC ${target} • ${mlA} A + ${mlA} B / ${tank}L`;
+      const product = `Baja AB (${st.label} - ${crop.name.split(' ')[0]})`;
+      if (state.schedules.some(s => !s.done && s.date === fmtISO(TODAY) && s.block === block && s.dose === dose && s.product === product)) {
+        return showToast('Bancuhan ini sudah ada dalam jadual hari ini.', 'warning');
+      }
+      state.schedules.unshift({
+        id: uid('s'),
+        type: 'baja',
+        date: fmtISO(TODAY),
+        block,
+        product,
+        cat: 'Fertigasi AB',
+        dose,
+        phi: 0,
+        repeat: 1,
+        done: false,
+        note: `Siraman: ${st.freq}`
+      });
+      saveState();
+      renderAll();
+      showToast('Bancuhan EC berjaya ditambah ke Jadual Baja!');
+    }
+
+    /* ---------------- FORMULA STOK AB (gram per 100 L stok) ---------------- */
+    const AB_FORMULA = {
+      a: [['Kalsium Nitrat (15.5-0-0 + 19% Ca)', 9000], ['Kalium Nitrat (13-0-46)', 2000], ['Fe-EDTA (13% Fe)', 154]],
+      b: [['Kalium Nitrat (13-0-46)', 3000], ['MKP (0-52-34)', 2200], ['Magnesium Sulfat (Epsom, 7H2O)', 5000],
+          ['Mangan Sulfat (32% Mn)', 15.6], ['Asid Borik (17% B)', 23], ['Zink Sulfat (7H2O)', 4.4], ['Kuprum Sulfat (5H2O)', 2], ['Natrium Molibdat (2H2O)', 1.3]]
+    };
+    function renderFormulaAB() {
+      const vol = Math.max(0, Number(document.getElementById('ab-volume').value) || 0);
+      const fmtW = (g) => g >= 1000 ? `${(g / 1000).toFixed(2)} kg` : `${g.toFixed(g < 10 ? 2 : 1)} g`;
+      ['a', 'b'].forEach(k => {
+        document.getElementById('ab-list-' + k).innerHTML = AB_FORMULA[k].map(([name, g]) =>
+          `<div class="flex justify-between gap-3"><span>${esc(name)}</span><strong class="num shrink-0">${fmtW(g * vol / 100)}</strong></div>`).join('');
+      });
+    }
+    document.getElementById('ab-volume').addEventListener('input', renderFormulaAB);
+
+    /* ---------------- PLANT HEALTH DIAGNOSTIC ---------------- */
+    function renderSymptomGrid() {
+      const box = document.getElementById('symptom-grid');
+      box.innerHTML = SYMPTOMS.map(sym => {
+        const active = selectedSymptoms.has(sym.id);
+        return `<button type="button" onclick="toggleSymptom('${sym.id}')" class="text-left rounded-xl border px-3 py-2.5 text-xs font-medium transition flex items-start gap-2 ${active ? 'chip-active' : 'border-[var(--border)] bg-[var(--background)] hover:opacity-85'}">
+          <span class="mt-0.5 inline-flex h-4 w-4 rounded-full border items-center justify-center shrink-0" style="border-color: currentColor;">${active ? '&#10003;' : ''}</span>
+          <span>${esc(sym.label)}</span>
+        </button>`;
+      }).join('');
+      updateHealthDiagnosis();
+    }
+
+    function toggleSymptom(id) {
+      const sym = SYMPTOMS.find(s => s.id === id);
+      if (sym.exclusive) {
+        selectedSymptoms = new Set([id]);
+      } else {
+        selectedSymptoms.delete('healthy');
+        if (selectedSymptoms.has(id)) selectedSymptoms.delete(id);
+        else selectedSymptoms.add(id);
+        if (selectedSymptoms.size === 0) selectedSymptoms.add('healthy');
+      }
+      renderSymptomGrid();
+    }
+
+    function clearSymptoms() {
+      selectedSymptoms = new Set(['healthy']);
+      renderSymptomGrid();
+    }
+
+    function updateHealthDiagnosis() {
+      const picked = SYMPTOMS.filter(s => selectedSymptoms.has(s.id));
+      const penalty = picked.reduce((s, x) => s + x.penalty, 0);
+      const score = picked.some(s => s.id === 'healthy') ? 96 : Math.max(15, 100 - penalty);
+      const meta = scoreMeta(score);
+
+      const circ = 263.89;
+      const ring = document.getElementById('health-ring');
+      ring.style.strokeDashoffset = (circ * (1 - score / 100)).toFixed(1);
+      ring.style.stroke = meta.color;
+
+      document.getElementById('health-score').textContent = score;
+      const badge = document.getElementById('health-badge');
+      badge.textContent = meta.label;
+      badge.style.background = `color-mix(in srgb, ${meta.color} 16%, transparent)`;
+      badge.style.color = meta.color;
+      document.getElementById('health-headline').textContent = meta.headline;
+      document.getElementById('health-summary').textContent = picked.some(s => s.id === 'healthy')
+        ? 'Teruskan rutin baja AB & kawalan pencegahan mingguan.'
+        : `${picked.length} gejala dikesan — fokus rawat punca paling berat dulu.`;
+
+      document.getElementById('health-diagnosis').innerHTML = picked.map(s => `
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-1">
+          <p class="font-bold">${esc(s.label)}</p>
+          <p class="text-[var(--muted-foreground)]"><strong>Punca:</strong> ${esc(s.cause)}</p>
+          <p><strong>Tindakan:</strong> ${esc(s.action)}</p>
+        </div>
+      `).join('');
+    }
+
+    function saveHealthLog() {
+      const picked = SYMPTOMS.filter(s => selectedSymptoms.has(s.id));
+      const penalty = picked.reduce((s, x) => s + x.penalty, 0);
+      const score = picked.some(s => s.id === 'healthy') ? 96 : Math.max(15, 100 - penalty);
+      const log = {
+        id: uid('hl'),
+        date: document.getElementById('hl-date').value || fmtISO(TODAY),
+        block: document.getElementById('hl-block').value,
+        score,
+        symptoms: [...selectedSymptoms],
+        note: document.getElementById('hl-note').value.trim()
+      };
+      state.healthLogs.unshift(log);
+      saveState();
+      document.getElementById('hl-note').value = '';
+      renderAll();
+      showToast(`Pemeriksaan ${log.block} (skor ${score}/100) disimpan!`);
+    }
+
+    function deleteHealthLog(id) {
+      state.healthLogs = state.healthLogs.filter(x => x.id !== id);
+      saveState();
+      renderAll();
+      showToast('Rekod pemeriksaan dipadam.', 'warning');
+    }
+
+    function renderHealthHistory() {
+      const box = document.getElementById('health-history');
+      const rows = [...state.healthLogs].sort((a, b) => b.date.localeCompare(a.date));
+      if (!rows.length) {
+        box.innerHTML = `<p class="text-xs text-[var(--muted-foreground)] py-4 text-center">Belum ada rekod pemeriksaan disimpan.</p>`;
+        return;
+      }
+      box.innerHTML = rows.map(r => {
+        const meta = scoreMeta(r.score);
+        const symNames = (r.symptoms || []).map(id => (SYMPTOMS.find(s => s.id === id) || {}).label).filter(Boolean).join(', ');
+        return `<div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 flex items-start justify-between gap-3">
+          <div class="space-y-0.5 min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold">${esc(r.block)}</span>
+              <span class="px-2 py-0.5 rounded-full text-xs font-semibold" style="background: color-mix(in srgb, ${meta.color} 15%, transparent); color: ${meta.color};">${r.score}/100 • ${meta.label}</span>
+              <span class="text-xs text-[var(--muted-foreground)]">${fmtDateMY(r.date)}</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)]">${esc(symNames)}</p>
+            ${r.note ? `<p class="text-xs">${esc(r.note)}</p>` : ''}
+          </div>
+          <button onclick="deleteHealthLog('${r.id}')" class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs shrink-0 hover:opacity-75" style="color: var(--error);">Padam</button>
+        </div>`;
+      }).join('');
+    }
+
+    /* ---------------- KOS & UNTUNG ---------------- */
+    document.getElementById('form-cost').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const rec = {
+        id: uid('c'),
+        date: document.getElementById('c-date').value,
+        cat: document.getElementById('c-cat').value,
+        amount: Number(document.getElementById('c-amount').value),
+        desc: document.getElementById('c-desc').value.trim()
+      };
+      if (rec.amount <= 0) return showToast('Jumlah kos mesti melebihi RM 0.', 'error');
+      state.costs.unshift(rec);
+      saveState();
+      document.getElementById('c-amount').value = '';
+      document.getElementById('c-desc').value = '';
+      renderAll();
+      showToast(`Kos ${fmtRM(rec.amount)} (${rec.cat}) disimpan!`);
+    });
+
+    function deleteCost(id) {
+      state.costs = state.costs.filter(x => x.id !== id);
+      saveState();
+      renderAll();
+      showToast('Rekod kos dipadam.', 'warning');
+    }
+
+    document.getElementById('c-filter-cat').addEventListener('change', renderKos);
+
+    function renderKos() {
+      const totalRev = state.harvests.reduce((s, x) => s + Number(x.weight) * Number(x.price), 0);
+      const totalCost = state.costs.reduce((s, x) => s + Number(x.amount), 0);
+      const profit = totalRev - totalCost;
+      const roi = totalCost > 0 ? (profit / totalCost) * 100 : 0;
+
+      document.getElementById('pnl-rev').textContent = fmtRM(totalRev);
+      document.getElementById('pnl-cost').textContent = fmtRM(totalCost);
+      const pEl = document.getElementById('pnl-profit');
+      pEl.textContent = (profit >= 0 ? '' : '-') + fmtRM(Math.abs(profit));
+      pEl.style.color = profit >= 0 ? 'var(--success)' : 'var(--error)';
+      const rEl = document.getElementById('pnl-roi');
+      rEl.textContent = `${roi.toFixed(1)}%`;
+      rEl.style.color = profit >= 0 ? 'var(--success)' : 'var(--error)';
+
+      // Donut chart
+      const catMap = {};
+      state.costs.forEach(c => catMap[c.cat] = (catMap[c.cat] || 0) + Number(c.amount));
+      const catEntries = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+      const donutBox = document.getElementById('cost-donut');
+      if (!catEntries.length) {
+        donutBox.innerHTML = `<p class="text-xs text-[var(--muted-foreground)] py-8">Belum ada kos sampingan direkodkan.</p>`;
+      } else {
+        const R = 64, C = 2 * Math.PI * R;
+        let offset = 0;
+        const slices = catEntries.map(([cat, amt], i) => {
+          const frac = amt / totalCost;
+          const dash = frac * C;
+          const col = CHART_COLORS[i % CHART_COLORS.length];
+          const el = `<circle cx="90" cy="90" r="${R}" fill="none" stroke="${col}" stroke-width="22" stroke-dasharray="${dash.toFixed(2)} ${(C - dash).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" />`;
+          offset += dash;
+          return el;
+        }).join('');
+        const legend = catEntries.map(([cat, amt], i) => {
+          const pct = ((amt / totalCost) * 100).toFixed(1);
+          return `<div class="flex items-center justify-between gap-2 text-xs">
+            <span class="flex items-center gap-2 min-w-0">
+              <span class="h-2.5 w-2.5 rounded-sm shrink-0" style="background: ${CHART_COLORS[i % CHART_COLORS.length]};"></span>
+              <span class="truncate">${esc(cat)}</span>
+            </span>
+            <span class="num shrink-0"><strong>${fmtRM(amt)}</strong> <span class="text-[var(--muted-foreground)]">(${pct}%)</span></span>
+          </div>`;
+        }).join('');
+        donutBox.innerHTML = `
+          <div class="relative h-44 w-44">
+            <svg viewBox="0 0 180 180" class="h-full w-full -rotate-90">${slices}</svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span class="text-xs text-[var(--muted-foreground)]">Jumlah Kos</span>
+              <span class="text-sm font-bold num">${fmtRM(totalCost)}</span>
+            </div>
+          </div>
+          <div class="w-full space-y-1.5">${legend}</div>
+        `;
+      }
+
+      // Cost list
+      const fCat = document.getElementById('c-filter-cat').value;
+      const rows = [...state.costs]
+        .filter(c => fCat === 'all' || c.cat === fCat)
+        .sort((a, b) => b.date.localeCompare(a.date));
+      const list = document.getElementById('cost-list');
+      if (!rows.length) {
+        list.innerHTML = `<p class="text-xs text-[var(--muted-foreground)] py-6 text-center">Tiada rekod kos untuk kategori ini.</p>`;
+        return;
+      }
+      list.innerHTML = rows.map(c => `
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs font-bold truncate">${esc(c.desc)}</span>
+              <span class="px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--card)] text-xs font-medium">${esc(c.cat)}</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)]">${fmtDateMY(c.date)}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-xs font-bold num" style="color: var(--warning);">${fmtRM(c.amount)}</span>
+            <button onclick="deleteCost('${c.id}')" class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs hover:opacity-75" style="color: var(--error);">Padam</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /* ---------------- CSV & JSON BACKUP ---------------- */
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([mime.startsWith('text/csv') ? '\ufeff' + content : content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    document.getElementById('btn-export-harvest').addEventListener('click', () => {
+      const header = 'Tarikh,Blok,Gred,Berat_kg,Harga_RM_kg,Jumlah_RM,Nota\n';
+      const lines = state.harvests.map(h => `${h.date},"${h.block.replace(/"/g,'""')}",${h.grade},${h.weight},${h.price},${(h.weight*h.price).toFixed(2)},"${(h.note||'').replace(/"/g,'""')}"`).join('\n');
+      downloadFile(`kebun-paggo-kutipan-${fmtISO(TODAY)}.csv`, header + lines, 'text/csv;charset=utf-8');
+      showToast('CSV kutipan dimuat turun!');
+    });
+
+    document.getElementById('btn-export-cost').addEventListener('click', () => {
+      const header = 'Tarikh,Kategori,Jumlah_RM,Perkara\n';
+      const lines = state.costs.map(c => `${c.date},"${c.cat.replace(/"/g,'""')}",${Number(c.amount).toFixed(2)},"${(c.desc||'').replace(/"/g,'""')}"`).join('\n');
+      downloadFile(`kebun-paggo-kos-${fmtISO(TODAY)}.csv`, header + lines, 'text/csv;charset=utf-8');
+      showToast('CSV kos sampingan dimuat turun!');
+    });
+
+    /* ---------------- SETTINGS MODAL ---------------- */
+    const modal = document.getElementById('settings-modal');
+    function openModal() {
+      renderSettingsBlocks();
+      clearArmed = false;
+      document.getElementById('clear-confirm-msg').classList.add('hidden');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    function closeModal() {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+    document.getElementById('btn-open-settings').addEventListener('click', openModal);
+    document.getElementById('btn-close-settings').addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+    function renderSettingsBlocks() {
+      document.getElementById('settings-blocks').innerHTML = state.blocks.map((b, i) => `
+        <div class="flex items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-xs">
+          <span class="truncate font-medium">${esc(b)}</span>
+          ${state.blocks.length > 1 ? `<button type="button" onclick="removeBlock(${i})" style="color: var(--error);">Buang</button>` : ''}
+        </div>
+      `).join('');
+    }
+    function removeBlock(idx) {
+      state.blocks.splice(idx, 1);
+      saveState();
+      renderSettingsBlocks();
+      renderAll();
+    }
+    document.getElementById('btn-add-block').addEventListener('click', () => {
+      const val = document.getElementById('new-block-name').value.trim();
+      if (!val) return;
+      if (!state.blocks.includes(val)) state.blocks.push(val);
+      document.getElementById('new-block-name').value = '';
+      saveState();
+      renderSettingsBlocks();
+      renderAll();
+      showToast(`Blok "${val}" ditambah.`);
+    });
+
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      downloadFile(`kebun-paggo-backup-${fmtISO(TODAY)}.json`, JSON.stringify(state, null, 2), 'application/json');
+      showToast('Backup JSON dimuat turun!');
+    });
+
+    document.getElementById('input-import-json').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed || !Array.isArray(parsed.harvests)) throw new Error('Invalid');
+          state = normalizeState(parsed);
+          saveState();
+          renderAll();
+          closeModal();
+          showToast('Data backup berjaya dipulihkan!');
+        } catch (err) {
+          showToast('Fail backup tidak sah.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('btn-reset-demo').addEventListener('click', () => {
+      state = createDemoState();
+      saveState();
+      renderAll();
+      closeModal();
+      showToast('Data contoh dimuat semula.');
+    });
+
+    document.getElementById('btn-clear-all').addEventListener('click', () => {
+      if (!clearArmed) {
+        clearArmed = true;
+        document.getElementById('clear-confirm-msg').classList.remove('hidden');
+        return;
+      }
+      state = { blocks: ['Blok A'], harvests: [], schedules: [], costs: [], healthLogs: [] };
+      saveState();
+      renderAll();
+      closeModal();
+      showToast('Semua rekod dikosongkan. Sedia untuk mula baru!', 'warning');
+    });
+
+    /* ---------------- INIT & RENDER ---------------- */
+    function renderAll() {
+      populateBlockSelects();
+      renderDashboard();
+      renderKutipan();
+      renderJadual();
+      renderHealthHistory();
+      renderKos();
+    }
+
+    (function init() {
+      document.getElementById('today-label').textContent = TODAY.toLocaleDateString('ms-MY', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+      const todayIso = fmtISO(TODAY);
+      document.getElementById('h-date').value = todayIso;
+      document.getElementById('s-date').value = todayIso;
+      document.getElementById('c-date').value = todayIso;
+      document.getElementById('hl-date').value = todayIso;
+
+      setScheduleType('racun');
+      populateBlockSelects();
+      initECControls();
+      renderFormulaAB();
+      renderSymptomGrid();
+      switchTab('dashboard');
+    })();
+  </script>
+</body>
+</html>
