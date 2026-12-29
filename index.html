@@ -253,7 +253,7 @@
       <!-- Add Harvest Form -->
       <form id="form-harvest" class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-4">
         <div class="flex items-center justify-between gap-2">
-          <h3 class="text-sm font-bold">+ Tambah Rekod Kutipan Baru</h3>
+          <h3 id="h-form-title" class="text-sm font-bold">+ Tambah Rekod Kutipan Baru</h3>
           <div class="rounded-lg px-3 py-1 text-xs font-bold num" style="background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success);">
             Anggaran: <span id="h-live-total">RM 0.00</span>
           </div>
@@ -292,7 +292,8 @@
         </div>
 
         <div class="flex justify-end">
-          <button type="submit" class="w-full sm:w-auto px-5 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition">Simpan Kutipan</button>
+          <button id="h-cancel" type="button" onclick="cancelEditHarvest()" class="hidden mr-2 px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs font-semibold">Batal</button>
+          <button id="h-submit" type="submit" class="w-full sm:w-auto px-5 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition">Simpan Kutipan</button>
         </div>
       </form>
 
@@ -1277,8 +1278,19 @@
         note: document.getElementById('h-note').value.trim()
       };
       if (rec.weight <= 0 || rec.price <= 0) return showToast('Berat dan harga mesti melebihi 0.', 'error');
-      state.harvests.unshift(rec);
+      const wasEditing = editingHarvestId;
+      if (wasEditing) {
+        rec.id = wasEditing;
+        state.harvests = state.harvests.map(x => x.id === wasEditing ? rec : x);
+      } else {
+        state.harvests.unshift(rec);
+      }
       saveState();
+      if (wasEditing) {
+        cancelEditHarvest();
+        renderAll();
+        return showToast(`Rekod dikemas kini: ${rec.weight} kg (${fmtRM(rec.weight * rec.price)}).`);
+      }
       document.getElementById('h-weight').value = '';
       document.getElementById('h-note').value = '';
       updateHarvestLiveTotal();
@@ -1286,7 +1298,39 @@
       showToast(`Kutipan ${rec.weight} kg (${fmtRM(rec.weight * rec.price)}) disimpan!`);
     });
 
+    let editingHarvestId = null;
+
+    function setHarvestFormMode(editing) {
+      document.getElementById('h-form-title').textContent = editing ? 'Edit Rekod Kutipan' : '+ Tambah Rekod Kutipan Baru';
+      document.getElementById('h-submit').textContent = editing ? 'Simpan Perubahan' : 'Simpan Kutipan';
+      document.getElementById('h-cancel').classList.toggle('hidden', !editing);
+    }
+
+    function editHarvest(id) {
+      const r = state.harvests.find(x => x.id === id);
+      if (!r) return;
+      editingHarvestId = id;
+      const blockSel = document.getElementById('h-block');
+      if (![...blockSel.options].some(o => o.value === r.block)) blockSel.add(new Option(r.block, r.block));
+      ['date', 'block', 'grade', 'weight', 'price', 'note'].forEach(k => {
+        document.getElementById('h-' + k).value = r[k] ?? '';
+      });
+      setHarvestFormMode(true);
+      updateHarvestLiveTotal();
+      document.getElementById('form-harvest').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('h-price').focus({ preventScroll: true });
+    }
+
+    function cancelEditHarvest() {
+      editingHarvestId = null;
+      document.getElementById('h-date').value = fmtISO(TODAY);
+      ['h-weight', 'h-price', 'h-note'].forEach(id => document.getElementById(id).value = '');
+      setHarvestFormMode(false);
+      updateHarvestLiveTotal();
+    }
+
     function deleteHarvest(id) {
+      if (id === editingHarvestId) cancelEditHarvest();
       state.harvests = state.harvests.filter(x => x.id !== id);
       saveState();
       renderAll();
@@ -1342,7 +1386,7 @@
             <td class="py-2.5 pr-3 text-right num font-medium">${Number(r.weight).toFixed(1)}</td>
             <td class="py-2.5 pr-3 text-right num">${Number(r.price).toFixed(2)}</td>
             <td class="py-2.5 pr-3 text-right num font-bold" style="color: var(--success);">${fmtRM(r.weight * r.price)}</td>
-            <td class="py-2.5 text-right"><button onclick="deleteHarvest('${r.id}')" class="px-2 py-1 rounded-lg border border-[var(--border)] hover:opacity-75" style="color: var(--error);">Padam</button></td>
+            <td class="py-2.5 text-right whitespace-nowrap"><button onclick="editHarvest('${r.id}')" class="px-2 py-1 mr-1 rounded-lg border border-[var(--border)] hover:opacity-75">Edit</button><button onclick="deleteHarvest('${r.id}')" class="px-2 py-1 rounded-lg border border-[var(--border)] hover:opacity-75" style="color: var(--error);">Padam</button></td>
           </tr>`).join('')}
         </tbody>
       </table>`;
